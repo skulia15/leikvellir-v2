@@ -59,3 +59,14 @@ export const { trpc: publicApi } = createHydrationHelpers<AppRouter>(
   publicCaller,
   getQueryClient,
 );
+
+/**
+ * Whether every query prefetched for this render holds data. `prefetch()`
+ * swallows errors, so a page that server-renders prefetched queries checks this
+ * instead of letting client components fall back to fetching over HTTP, which
+ * cannot work while prerendering (e.g. a Workers build has no database).
+ */
+export function didPrefetchSucceed(): boolean {
+  const queries = getQueryClient().getQueryCache().getAll();
+  return queries.every((query) => query.state.status === "success");
+}

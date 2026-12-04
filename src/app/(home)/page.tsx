@@ -1,6 +1,7 @@
-import { HydrateClient, publicApi } from "~/trpc/server";
+import { didPrefetchSucceed, HydrateClient, publicApi } from "~/trpc/server";
 import { type Metadata, type Viewport } from "next";
 import HomeComponent from "~/app/_components/home-client";
+import HomeClientOnly from "~/app/_components/home-client-only";
 import { generateMetadata as generateSEOMetadata } from "~/lib/seo/metadata";
 
 // ISR: static, regenerated at most every 5 min (mutations also purge via revalidatePath)
@@ -47,7 +48,7 @@ export default async function Home() {
         media="(min-width: 768px)"
         fetchPriority="high"
       />
-      <HomeComponent />
+      {didPrefetchSucceed() ? <HomeComponent /> : <HomeClientOnly />}
     </HydrateClient>
   );
 }
