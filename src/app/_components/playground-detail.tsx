@@ -559,6 +559,7 @@ export default function PlaygroundDetail({
                     playgroundId={playground.id}
                     playgroundStatus={playground.status}
                     size="lg"
+                    className="w-full"
                   />
                   <CheckInCount
                     playgroundId={playground.id}
@@ -566,10 +567,12 @@ export default function PlaygroundDetail({
                     className="mt-2"
                   />
                 </div>
-                <div className="p-4 flex gap-2">
+                {/* Wraps instead of overflowing: button labels are nowrap and
+                    the Icelandic ones don't fit side by side in the 360px sidebar. */}
+                <div className="p-4 flex flex-wrap gap-2">
                   <Button
                     onClick={handleGetDirections}
-                    className="flex-1"
+                    className="flex-1 min-w-fit"
                     size="lg"
                   >
                     <Navigation className="mr-2 h-4 w-4" />
@@ -578,7 +581,7 @@ export default function PlaygroundDetail({
 
                   <Button
                     variant="outline"
-                    className="flex-1"
+                    className="flex-1 min-w-fit"
                     size="lg"
                     onClick={handleViewOnMap}
                   >
