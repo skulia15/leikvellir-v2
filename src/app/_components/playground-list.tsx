@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useEffect, useRef, useState } from "react";
+import { startTransition, useMemo, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { api } from "~/trpc/react";
@@ -23,6 +23,15 @@ import { useT } from "~/lib/i18n";
 
 /** Only the first few new rows stagger in; the rest appear at once. */
 const MAX_STAGGERED_ITEMS = 8;
+
+/**
+ * Rows in the prerendered HTML and the hydration pass. Enough to fill a tall
+ * desktop sidebar; the rest render once the browser is idle. Rendering every
+ * playground up front made the home page document ~650 KB (blur placeholders,
+ * icons, classes per row), which a phone has to download, parse and hydrate
+ * before anything else happens.
+ */
+const INITIAL_RENDER_COUNT = 12;
 
 interface PlaygroundListProps {
   filters: PlaygroundFilters;
@@ -76,6 +85,7 @@ export default function PlaygroundList({
   const displayedRef = useRef<(Playground & { distance?: number | null })[]>(
     filteredAndSortedPlaygrounds,
   );
+  const [renderLimit, setRenderLimit] = useState(INITIAL_RENDER_COUNT);
   const itemRefs = useRef<Map<number, HTMLLIElement>>(new Map());
   const lastScrolledSeqRef = useRef<number>(0);
 
@@ -122,6 +132,23 @@ export default function PlaygroundList({
 
     return () => clearTimeout(timer);
   }, [filteredAndSortedPlaygrounds, currentIdSet]);
+
+  // Render the remaining rows once the page has settled
+  useEffect(() => {
+    if (renderLimit === Infinity) return;
+    const showAll = () => startTransition(() => setRenderLimit(Infinity));
+    if (window.requestIdleCallback) {
+      const id = window.requestIdleCallback(showAll, { timeout: 3000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = setTimeout(showAll, 1500);
+    return () => clearTimeout(id);
+  }, [renderLimit]);
+
+  // A selection may point past the initial rows; render them all so it can be scrolled to
+  useEffect(() => {
+    if (scrollToSelectedSeq > 0) setRenderLimit(Infinity);
+  }, [scrollToSelectedSeq]);
 
   // Scroll the selected card into view when a map pin (or deep link) selects a playground
   useEffect(() => {
@@ -187,7 +214,7 @@ export default function PlaygroundList({
         </div>
       )}
       <ul className="divide-y divide-border">
-        {displayedPlaygrounds.map((playground, index) => {
+        {displayedPlaygrounds.slice(0, renderLimit).map((playground, index) => {
           const isExiting = exitingPlaygrounds.has(playground.id);
           const currentlyVisible = currentIdSet.has(playground.id);
           const isNewItem = !isExiting && currentlyVisible;

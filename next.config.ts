@@ -163,6 +163,16 @@ const config: NextConfig = {
           },
         ],
       },
+      // Home map placeholders: unhashed names, regenerated rarely
+      {
+        source: "/map/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=604800, stale-while-revalidate=86400",
+          },
+        ],
+      },
       // Cache font files for 1 year
       {
         source: "/fonts/:path*",

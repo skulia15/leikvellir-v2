@@ -29,6 +29,11 @@ import {
 } from "~/lib/map-utils";
 import { compareIcelandic, matchesMapFilters } from "~/lib/search-utils";
 import { type MapViewportState } from "~/lib/url-state";
+import {
+  DEFAULT_MAP_CENTER as DEFAULT_CENTER,
+  DEFAULT_MAP_ZOOM as DEFAULT_ZOOM,
+  MAP_STYLE_URL,
+} from "~/lib/map-defaults";
 import { isAfterSchoolHours } from "~/lib/school-hours";
 import { api } from "~/trpc/react";
 import { type Playground } from "~/types";
@@ -70,13 +75,6 @@ interface MapboxMapProps {
   onMinimizeDrawer?: () => void;
   onTotalVisibleCountChange?: (count: number) => void;
 }
-
-const DEFAULT_CENTER = {
-  lng: -21.954,
-  lat: 64.071, // Hafnarfjörður, Iceland
-};
-
-const DEFAULT_ZOOM = 15;
 
 /** Grace period for the pointer to travel from a pin to its hover preview. */
 const HOVER_CLOSE_DELAY_MS = 150;
@@ -322,9 +320,12 @@ export function MapboxMap({
       });
   }, [visiblePlaygrounds, userLocation]);
 
-  // Notify parent of visible playgrounds changes
+  // Notify parent of visible playgrounds changes. Not before the map knows its
+  // bounds: until then this is every playground, and reporting it reordered
+  // the prerendered list and showed a count of all of them.
   useEffect(() => {
     if (!onVisiblePlaygroundsChange) return;
+    if (!listBounds && !hasSearchQuery) return;
 
     const previousPlaygrounds = previousPlaygroundsRef.current;
     const hasChanged =
@@ -332,7 +333,9 @@ export function MapboxMap({
       previousPlaygrounds.some((prev, index) => {
         const current = playgroundsWithDistance[index];
         return (
-          !current || prev.id !== current.id || prev.distance !== current.distance
+          !current ||
+          prev.id !== current.id ||
+          prev.distance !== current.distance
         );
       });
 
@@ -340,7 +343,12 @@ export function MapboxMap({
       previousPlaygroundsRef.current = playgroundsWithDistance;
       onVisiblePlaygroundsChange(playgroundsWithDistance);
     }
-  }, [playgroundsWithDistance, onVisiblePlaygroundsChange]);
+  }, [
+    playgroundsWithDistance,
+    onVisiblePlaygroundsChange,
+    listBounds,
+    hasSearchQuery,
+  ]);
 
   // Auto-center on user location (once, only if no explicit URL viewport was provided)
   useEffect(() => {
@@ -573,7 +581,7 @@ export function MapboxMap({
           zoom: initialZoom,
         }}
         style={{ width: "100%", height: "100%" }}
-        mapStyle="mapbox://styles/skulipardus/cmkzwe4f2005s01skane25k5g"
+        mapStyle={MAP_STYLE_URL}
         onLoad={handleLoad}
         onMoveEnd={handleMoveEnd}
         onClick={handleClearSelection}
@@ -589,7 +597,10 @@ export function MapboxMap({
         {clusters.map((cluster) => {
           const lng = cluster.geometry.coordinates[0] as number;
           const lat = cluster.geometry.coordinates[1] as number;
-          const properties = cluster.properties as Record<string, unknown> | null;
+          const properties = cluster.properties as Record<
+            string,
+            unknown
+          > | null;
           if (!properties) return null;
 
           // It's a cluster

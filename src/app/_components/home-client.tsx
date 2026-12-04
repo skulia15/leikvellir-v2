@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { Suspense, useState, useEffect, useCallback, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { SlidersHorizontal } from "lucide-react";
@@ -19,16 +19,51 @@ import PlaygroundList from "./playground-list";
 import { type MapFlyToRequest } from "./mapbox-map";
 import type { MobileBottomSheetHandle } from "./mobile-bottom-sheet";
 
+// Transparent: the static placeholder underneath already shows the map
 function MapLoadingFallback() {
   const t = useT();
   return (
-    <div className="h-full w-full bg-muted animate-pulse flex items-center justify-center">
-      <div className="text-muted-foreground text-sm">{t("map.loadingMap")}</div>
+    <div className="h-full w-full" aria-busy="true">
+      <span className="sr-only">{t("map.loadingMap")}</span>
     </div>
   );
 }
 
+/**
+ * A pre-rendered image of the map's default view (see
+ * scripts/generate-map-placeholder.ts), unscaled and centred so it lines up
+ * with the WebGL map that later draws over it. mapbox-gl is ~440 KB and
+ * seconds of CPU on a phone; this makes the page look complete long before.
+ */
+function MapPlaceholder() {
+  return (
+    <picture>
+      <source
+        media="(min-width: 768px)"
+        srcSet="/map/placeholder-desktop.webp"
+        width={MAP_PLACEHOLDERS.desktop.width}
+        height={MAP_PLACEHOLDERS.desktop.height}
+      />
+      {/* eslint-disable-next-line @next/next/no-img-element -- fixed-size, unscaled image; next/image would resize it */}
+      <img
+        src="/map/placeholder-mobile.webp"
+        width={MAP_PLACEHOLDERS.mobile.width}
+        height={MAP_PLACEHOLDERS.mobile.height}
+        alt=""
+        aria-hidden="true"
+        fetchPriority="high"
+        className="pointer-events-none absolute inset-0 h-full w-full select-none object-none object-center"
+      />
+    </picture>
+  );
+}
+
 // Dynamic import for Mapbox — no SSR (mapbox-gl uses WebGL which requires a browser)
+// The map mounts only once the URL state is applied, after hydration. Start
+// fetching its ~440 KB chunk now, alongside hydration, rather than then.
+if (typeof window !== "undefined") {
+  void import("./mapbox-map");
+}
 const MapComponent = dynamic(
   () => import("./mapbox-map").then((mod) => ({ default: mod.MapboxMap })),
   { ssr: false, loading: MapLoadingFallback },
@@ -45,6 +80,7 @@ import PlaygroundFilters, {
 import { type Playground } from "~/types";
 import { type UserLocation } from "~/lib/geo-utils";
 import { useT } from "~/lib/i18n";
+import { MAP_PLACEHOLDERS } from "~/lib/map-defaults";
 import { hasActiveMapFilters } from "~/lib/search-utils";
 import {
   type MapViewportState,
@@ -54,56 +90,48 @@ import {
   serializeHomeMapParams,
 } from "~/lib/url-state";
 
+type SearchParamsLike = Parameters<typeof parseHomeMapParams>[0];
+
+/**
+ * Reads the URL query and reports every change. Kept in its own Suspense
+ * boundary: `useSearchParams` in a statically rendered page bails out to
+ * client rendering up to the nearest boundary, and without this one that was
+ * the whole home page, so the HTML carried only a skeleton.
+ */
+function HomeUrlStateSync({
+  onParams,
+}: {
+  onParams: (params: SearchParamsLike, query: string) => void;
+}) {
+  const searchParams = useSearchParams();
+  const query = searchParams.toString();
+  useEffect(() => {
+    onParams(searchParams, query);
+    // `query` is the identity that matters; the object changes with it
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, onParams]);
+  return null;
+}
+
 export default function HomeClient() {
   const t = useT();
-  const searchParams = useSearchParams();
   const [playgrounds] = api.playground.getAll.useSuspenseQuery();
 
-  const initialUrlState = useMemo(() => {
-    return parseHomeMapParams(searchParams);
-    // Compute initial URL state snapshot once on mount; external URL changes handled below
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // URL state is unknown when the page is prerendered, so it is applied after
+  // hydration by HomeUrlStateSync. Until then the map stays unmounted (it is
+  // client-only anyway) and nothing is written back to the URL.
+  const [isUrlApplied, setIsUrlApplied] = useState(false);
+  const [initialViewport, setInitialViewport] =
+    useState<MapViewportState | null>(null);
 
-  const initialSelectedPlayground = useMemo(() => {
-    if (initialUrlState.selectedPlaygroundId === null || !playgrounds) {
-      return null;
-    }
-    return (
-      playgrounds.find((p) => p.id === initialUrlState.selectedPlaygroundId) ??
-      null
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const initialViewport = useMemo<MapViewportState | null>(() => {
-    if (initialUrlState.viewport) {
-      return initialUrlState.viewport;
-    }
-    if (initialSelectedPlayground) {
-      return {
-        lat: initialSelectedPlayground.latitude,
-        lng: initialSelectedPlayground.longitude,
-        zoom: 15,
-      };
-    }
-    return null;
-  }, [initialUrlState.viewport, initialSelectedPlayground]);
-
-  const [filters, setFilters] = useState<PlaygroundFiltersType>(
-    initialUrlState.filters,
-  );
+  const [filters, setFilters] = useState<PlaygroundFiltersType>({});
   const [selectedPlayground, setSelectedPlayground] =
-    useState<Playground | null>(initialSelectedPlayground);
-  const [viewport, setViewport] = useState<MapViewportState | null>(
-    initialViewport,
-  );
+    useState<Playground | null>(null);
+  const [viewport, setViewport] = useState<MapViewportState | null>(null);
   const [flyToRequest, setFlyToRequest] = useState<MapFlyToRequest | null>(
     null,
   );
-  const [scrollToSelectedSeq, setScrollToSelectedSeq] = useState<number>(
-    initialSelectedPlayground ? 1 : 0,
-  );
+  const [scrollToSelectedSeq, setScrollToSelectedSeq] = useState<number>(0);
   const [userLocation, setUserLocation] = useState<UserLocation | null>(null);
   // undefined until the map reports its viewport, so the list falls back to
   // all playgrounds and SSR HTML contains real playground links.
@@ -112,6 +140,10 @@ export default function HomeClient() {
   >(undefined);
   const [totalVisibleCount, setTotalVisibleCount] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
+  // On mobile the prerendered sidebar doubles as the sheet until the real
+  // (client-only) sheet has slid up over it.
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const handleSheetOpenEnd = useCallback(() => setIsSheetOpen(true), []);
   const [actualDrawerHeight, setActualDrawerHeight] = useState(0);
   // The map reports its viewport once it has loaded; until then a count would
   // be a guess, and "0" reads as "there is nothing here".
@@ -122,6 +154,7 @@ export default function HomeClient() {
   const sheetHandleRef = useRef<MobileBottomSheetHandle | null>(null);
   const flyToSeqRef = useRef(0);
   const lastWrittenQueryRef = useRef<string | null>(null);
+  const isUrlAppliedRef = useRef(false);
 
   // Record in-app navigation so playground detail Back button returns to "/"
   useEffect(() => {
@@ -218,15 +251,14 @@ export default function HomeClient() {
   // Auto-center desktop map if geolocation permission already granted
   useEffect(() => {
     if (!navigator.permissions) return;
-    void navigator.permissions
-      .query({ name: "geolocation" })
-      .then((status) => {
-        if (status.state === "granted") setLocationPermissionGranted(true);
-      });
+    void navigator.permissions.query({ name: "geolocation" }).then((status) => {
+      if (status.state === "granted") setLocationPermissionGranted(true);
+    });
   }, []);
 
   // Sync active filters, selected playground, and map viewport to URL via replaceState
   useEffect(() => {
+    if (!isUrlApplied) return;
     const params = serializeHomeMapParams({
       filters,
       selectedPlaygroundId: selectedPlayground?.id ?? null,
@@ -235,51 +267,65 @@ export default function HomeClient() {
     const nextQuery = params.toString();
     lastWrittenQueryRef.current = nextQuery;
     replaceUrlSearchParams(params);
-  }, [filters, selectedPlayground, viewport]);
+  }, [isUrlApplied, filters, selectedPlayground, viewport]);
 
-  // React to external URL navigation (e.g. Back/Forward or "View on Map" deep link)
-  const searchParamsString = searchParams.toString();
-  useEffect(() => {
-    if (lastWrittenQueryRef.current === searchParamsString) {
-      return;
-    }
+  // Apply the URL on first load, then react to external URL navigation
+  // (e.g. Back/Forward or "View on Map" deep link)
+  const handleUrlParams = useCallback(
+    (searchParams: SearchParamsLike, query: string) => {
+      const isInitial = !isUrlAppliedRef.current;
+      if (!isInitial && lastWrittenQueryRef.current === query) {
+        return;
+      }
 
-    const parsed = parseHomeMapParams(searchParams);
-    setFilters(parsed.filters);
+      const parsed = parseHomeMapParams(searchParams);
+      setFilters(parsed.filters);
 
-    const matchedPlayground =
-      parsed.selectedPlaygroundId !== null && playgrounds
-        ? (playgrounds.find((p) => p.id === parsed.selectedPlaygroundId) ??
-          null)
-        : null;
-    setSelectedPlayground(matchedPlayground);
+      const matchedPlayground =
+        parsed.selectedPlaygroundId !== null && playgrounds
+          ? (playgrounds.find((p) => p.id === parsed.selectedPlaygroundId) ??
+            null)
+          : null;
+      setSelectedPlayground(matchedPlayground);
 
-    if (matchedPlayground) {
-      setScrollToSelectedSeq((seq) => seq + 1);
-    }
+      if (matchedPlayground) {
+        setScrollToSelectedSeq((seq) => seq + 1);
+      }
 
-    const targetViewport =
-      parsed.viewport ??
-      (matchedPlayground
-        ? {
-            lat: matchedPlayground.latitude,
-            lng: matchedPlayground.longitude,
-            zoom: 15,
-          }
-        : null);
+      const targetViewport =
+        parsed.viewport ??
+        (matchedPlayground
+          ? {
+              lat: matchedPlayground.latitude,
+              lng: matchedPlayground.longitude,
+              zoom: 15,
+            }
+          : null);
 
-    if (targetViewport) {
-      setViewport(targetViewport);
-      flyToSeqRef.current += 1;
-      setFlyToRequest({
-        lat: targetViewport.lat,
-        lng: targetViewport.lng,
-        zoom: targetViewport.zoom,
-        offsetForPopup: Boolean(matchedPlayground),
-        seq: flyToSeqRef.current,
-      });
-    }
-  }, [searchParams, searchParamsString, playgrounds]);
+      if (isInitial) {
+        // The map mounts after this with the viewport as its starting view
+        isUrlAppliedRef.current = true;
+        lastWrittenQueryRef.current = query;
+        setInitialViewport(targetViewport);
+        setViewport(targetViewport);
+        setIsUrlApplied(true);
+        return;
+      }
+
+      if (targetViewport) {
+        setViewport(targetViewport);
+        flyToSeqRef.current += 1;
+        setFlyToRequest({
+          lat: targetViewport.lat,
+          lng: targetViewport.lng,
+          zoom: targetViewport.zoom,
+          offsetForPopup: Boolean(matchedPlayground),
+          seq: flyToSeqRef.current,
+        });
+      }
+    },
+    [playgrounds],
+  );
 
   // Stable callback to prevent infinite loops
   const handleVisiblePlaygroundsChange = useCallback(
@@ -300,12 +346,12 @@ export default function HomeClient() {
       aria-atomic="true"
     >
       {isCountReady ? (
-        <span className="inline-flex items-center justify-center rounded-full bg-primary/10 text-primary px-2.5 py-0.5 text-xs font-semibold tabular-nums">
+        <span className="inline-flex items-center justify-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-primary">
           {visiblePlaygrounds?.length ?? 0}
         </span>
       ) : (
         <span
-          className="h-5 w-8 rounded-full bg-muted animate-pulse"
+          className="h-5 w-8 animate-pulse rounded-full bg-muted"
           aria-hidden="true"
         />
       )}
@@ -425,41 +471,53 @@ export default function HomeClient() {
   return (
     <div className="relative flex h-[calc(100dvh-4rem)] w-full overflow-hidden">
       {seoHeading}
+      <Suspense fallback={null}>
+        <HomeUrlStateSync onParams={handleUrlParams} />
+      </Suspense>
 
-      {/* Desktop sidebar — hidden on mobile by CSS from the first paint */}
-      <aside className="hidden md:block w-[420px] shadow-lg overflow-hidden flex-shrink-0 bg-card relative z-10">
-        {!isMobile && (
+      {/* Desktop sidebar. Below md it is a static stand-in for the mobile
+          sheet (same 60% snap, handle, header), so the prerendered HTML has
+          real content at first paint; it goes once the sheet has opened. */}
+      {!(isMobile && isSheetOpen) && (
+        <aside className="absolute inset-x-0 bottom-0 z-20 h-[60dvh] overflow-hidden rounded-t-[20px] bg-card shadow-[0_-4px_20px_rgba(0,0,0,0.1)] md:relative md:inset-auto md:z-10 md:block md:h-auto md:w-[420px] md:flex-shrink-0 md:rounded-none md:shadow-lg">
           <ScrollArea className="h-full">
             {/* Sidebar header with count badge */}
-            <div className="px-5 py-4 border-b border-border sticky top-0 bg-card z-10">
+            <div className="sticky top-0 z-10 border-b border-border bg-card px-4 pb-2 pt-3 md:px-5 md:py-4">
+              <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-border md:hidden" />
               {resultCountHeader}
             </div>
             <div className="px-4 pb-4">{desktopSidebarContent}</div>
           </ScrollArea>
-        )}
-      </aside>
+        </aside>
+      )}
 
       {/* Single persistent map */}
-      <div className="relative flex-1 h-full min-w-0 z-0">
+      <div className="relative z-0 h-full min-w-0 flex-1 bg-[#f5f1ed]">
+        {/* Only matches the default view; a deep-linked view waits for the map */}
+        {(!isUrlApplied || initialViewport === null) && <MapPlaceholder />}
         <MapErrorBoundary fallback={MapErrorFallback}>
-          <MapComponent
-            selectedPlayground={selectedPlayground}
-            onPlaygroundSelect={handleMapPlaygroundSelect}
-            onMarkerSelect={handleMapMarkerSelect}
-            filters={filters}
-            userLocation={userLocation}
-            onUserLocationChange={setUserLocation}
-            initialViewport={initialViewport}
-            onViewportChange={handleViewportChange}
-            flyToRequest={flyToRequest}
-            onVisiblePlaygroundsChange={handleVisiblePlaygroundsChange}
-            onTotalVisibleCountChange={setTotalVisibleCount}
-            isMobile={isMobile}
-            drawerHeight={getDrawerHeight()}
-            shouldCenterOnUserLocation={true}
-            autoRequestLocation={isMobile || locationPermissionGranted}
-            onMinimizeDrawer={handleMinimizeDrawer}
-          />
+          {!isUrlApplied ? (
+            <MapLoadingFallback />
+          ) : (
+            <MapComponent
+              selectedPlayground={selectedPlayground}
+              onPlaygroundSelect={handleMapPlaygroundSelect}
+              onMarkerSelect={handleMapMarkerSelect}
+              filters={filters}
+              userLocation={userLocation}
+              onUserLocationChange={setUserLocation}
+              initialViewport={initialViewport}
+              onViewportChange={handleViewportChange}
+              flyToRequest={flyToRequest}
+              onVisiblePlaygroundsChange={handleVisiblePlaygroundsChange}
+              onTotalVisibleCountChange={setTotalVisibleCount}
+              isMobile={isMobile}
+              drawerHeight={getDrawerHeight()}
+              shouldCenterOnUserLocation={true}
+              autoRequestLocation={isMobile || locationPermissionGranted}
+              onMinimizeDrawer={handleMinimizeDrawer}
+            />
+          )}
         </MapErrorBoundary>
       </div>
 
@@ -469,9 +527,10 @@ export default function HomeClient() {
           sheetHandleRef={sheetHandleRef}
           isOpen={true}
           onSnap={setCurrentSnapIndex}
+          onOpenEnd={handleSheetOpenEnd}
           header={
             <>
-              <div className="mx-auto h-1 w-10 rounded-full bg-border mb-2" />
+              <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-border" />
               <div className="flex items-center justify-between gap-2">
                 {resultCountHeader}
                 {isMobilePeek && (

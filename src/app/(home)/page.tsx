@@ -30,6 +30,23 @@ export default async function Home() {
 
   return (
     <HydrateClient>
+      {/* The map placeholder is the LCP element; without these it is only
+          discovered after the list markup and queues behind the JS chunks.
+          React hoists both into <head>. */}
+      <link
+        rel="preload"
+        as="image"
+        href="/map/placeholder-mobile.webp"
+        media="(max-width: 767px)"
+        fetchPriority="high"
+      />
+      <link
+        rel="preload"
+        as="image"
+        href="/map/placeholder-desktop.webp"
+        media="(min-width: 768px)"
+        fetchPriority="high"
+      />
       <HomeComponent />
     </HydrateClient>
   );

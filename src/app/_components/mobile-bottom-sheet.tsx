@@ -1,6 +1,11 @@
 "use client";
 
-import { useEffect, useRef, type MutableRefObject, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  type MutableRefObject,
+  type ReactNode,
+} from "react";
 import { Sheet, type SheetRef } from "react-modal-sheet";
 import { ScrollArea } from "~/components/ui/scroll-area";
 
@@ -12,6 +17,8 @@ interface MobileBottomSheetProps {
   sheetHandleRef: MutableRefObject<MobileBottomSheetHandle | null>;
   isOpen: boolean;
   onSnap?: (snapIndex: number) => void;
+  /** Fires once the opening slide-up has finished. */
+  onOpenEnd?: () => void;
   header: ReactNode;
   children: ReactNode;
 }
@@ -20,6 +27,7 @@ export default function MobileBottomSheet({
   sheetHandleRef,
   isOpen,
   onSnap,
+  onOpenEnd,
   header,
   children,
 }: MobileBottomSheetProps) {
@@ -48,6 +56,7 @@ export default function MobileBottomSheet({
       snapPoints={[0.85, 0.6, 0.15]}
       initialSnap={1} // Start at 60% — show content immediately
       onSnap={onSnap}
+      onOpenEnd={onOpenEnd}
       disableScrollLocking
       style={{
         zIndex: 30,
@@ -61,12 +70,14 @@ export default function MobileBottomSheet({
           backgroundColor: "hsl(var(--card))",
         }}
       >
-        <Sheet.Header className="px-4 pt-3 pb-2 border-b border-border bg-card">
+        <Sheet.Header className="border-b border-border bg-card px-4 pb-2 pt-3">
           {header}
         </Sheet.Header>
         <Sheet.Content className="bg-card">
           <ScrollArea className="h-full px-2">
-            <div className="pb-[max(1.5rem,env(safe-area-inset-bottom))]">{children}</div>
+            <div className="pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+              {children}
+            </div>
           </ScrollArea>
         </Sheet.Content>
       </Sheet.Container>

@@ -11,6 +11,7 @@
     "db:studio": "drizzle-kit studio",
     "db:add-blur-columns": "tsx scripts/add-image-blur-columns.ts",
     "backfill:image-blur": "tsx scripts/backfill-image-blur.ts",
+    "map:placeholder": "tsx scripts/generate-map-placeholder.ts",
     "dev": "next dev --turbo -p 3000",
     "dev:fallback": "next dev",
     "lint": "next lint",

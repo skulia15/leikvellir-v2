@@ -290,3 +290,8 @@
 .animate-marker-scale-up {
   animation: marker-scale-up 200ms ease-out;
 }
+
+/* Consent already stored: hide the prerendered cookie banner before first paint (see CONSENT_PREPAINT_SCRIPT) */
+html[data-cookie-consent] [data-cookie-banner] {
+  display: none;
+}

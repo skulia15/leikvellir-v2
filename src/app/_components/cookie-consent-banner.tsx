@@ -20,6 +20,7 @@ import { Separator } from "~/components/ui/separator";
 import { useT } from "~/lib/i18n";
 import {
   ALL_ACCEPTED_COOKIE_PREFERENCES,
+  CONSENT_ATTRIBUTE,
   DEFAULT_COOKIE_PREFERENCES,
   type CookiePreferences,
   getCookiePreferences,
@@ -29,8 +30,14 @@ import {
 
 export { cookieUtils } from "~/lib/cookie-consent";
 
+/**
+ * The banner is part of the prerendered HTML, so a first-time visitor sees it
+ * at first paint instead of after hydration (it was the mobile LCP element).
+ * Returning visitors never see it flash: an inline script in the root layout
+ * marks <html> before paint and CSS hides `[data-cookie-banner]`.
+ */
 export function CookieConsentBanner() {
-  const [showBanner, setShowBanner] = useState(false);
+  const [showBanner, setShowBanner] = useState(true);
   const [showSettings, setShowSettings] = useState(false);
   const [preferences, setPreferences] = useState<CookiePreferences>(
     DEFAULT_COOKIE_PREFERENCES,
@@ -43,6 +50,8 @@ export function CookieConsentBanner() {
       setPreferences(stored);
       setShowBanner(false);
     } else {
+      // The pre-paint script may have accepted something this parser rejects
+      document.documentElement.removeAttribute(CONSENT_ATTRIBUTE);
       setShowBanner(true);
     }
 
@@ -52,6 +61,7 @@ export function CookieConsentBanner() {
         setShowBanner(false);
         setShowSettings(false);
       } else {
+        document.documentElement.removeAttribute(CONSENT_ATTRIBUTE);
         setPreferences(DEFAULT_COOKIE_PREFERENCES);
         setShowBanner(true);
       }
@@ -83,23 +93,29 @@ export function CookieConsentBanner() {
   return (
     <>
       {/* Cookie Consent Banner */}
-      <div className="fixed bottom-0 left-0 right-0 z-50 p-4 pointer-events-none">
-        <Card className="mx-auto max-w-4xl border-2 shadow-lg pointer-events-auto">
+      <div
+        data-cookie-banner=""
+        className="pointer-events-none fixed bottom-0 left-0 right-0 z-50 p-4"
+      >
+        <Card className="pointer-events-auto mx-auto max-w-4xl border-2 shadow-lg">
           <CardContent className="p-4 md:p-6">
-            <div className="flex flex-col gap-3 md:gap-4 md:flex-row md:items-center md:justify-between">
+            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-4">
               <div className="flex-1">
-                <div className="flex items-center gap-2 mb-2">
-                  <Cookie className="h-4 w-4 md:h-5 md:w-5 text-orange-500" aria-hidden="true" />
-                  <h2 className="font-semibold text-sm md:text-base">
+                <div className="mb-2 flex items-center gap-2">
+                  <Cookie
+                    className="h-4 w-4 text-orange-500 md:h-5 md:w-5"
+                    aria-hidden="true"
+                  />
+                  <h2 className="text-sm font-semibold md:text-base">
                     {t("cookies.cookiePreferences")}
                   </h2>
                 </div>
-                <p className="text-xs md:text-sm text-muted-foreground mb-2">
+                <p className="mb-2 text-xs text-muted-foreground md:text-sm">
                   {t("cookies.cookieConsentDescription")}
                 </p>
                 <Link
                   href="/privacy"
-                  className="text-xs text-blue-600 hover:underline inline-flex items-center gap-1"
+                  className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline"
                 >
                   {t("cookies.readPrivacyPolicy")}
                   <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -114,7 +130,10 @@ export function CookieConsentBanner() {
                       size="sm"
                       className="flex items-center gap-2 text-xs md:text-sm"
                     >
-                      <Settings className="h-3 w-3 md:h-4 md:w-4" aria-hidden="true" />
+                      <Settings
+                        className="h-3 w-3 md:h-4 md:w-4"
+                        aria-hidden="true"
+                      />
                       {t("cookies.customize")}
                     </Button>
                   </DialogTrigger>
@@ -134,7 +153,7 @@ export function CookieConsentBanner() {
                       <div className="flex items-center justify-between gap-4">
                         <div className="flex-1">
                           <div className="flex items-center gap-2">
-                            <h3 className="font-medium text-sm">
+                            <h3 className="text-sm font-medium">
                               {t("cookies.essentialCookies")}
                             </h3>
                             <Badge variant="outline" className="text-xs">
@@ -158,7 +177,7 @@ export function CookieConsentBanner() {
                       {/* Analytics Cookies */}
                       <div className="flex items-center justify-between gap-4">
                         <div className="flex-1">
-                          <h3 className="font-medium text-sm">
+                          <h3 className="text-sm font-medium">
                             {t("cookies.analyticsCookies")}
                           </h3>
                           <p className="text-xs text-muted-foreground">
@@ -179,7 +198,7 @@ export function CookieConsentBanner() {
                       {/* Functional Cookies */}
                       <div className="flex items-center justify-between gap-4">
                         <div className="flex-1">
-                          <h3 className="font-medium text-sm">
+                          <h3 className="text-sm font-medium">
                             {t("cookies.functionalCookies")}
                           </h3>
                           <p className="text-xs text-muted-foreground">

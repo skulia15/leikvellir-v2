@@ -15,9 +15,14 @@ import { FloatingFeedbackButton } from "~/components/ui/floating-feedback-button
 import { LayoutClient } from "./_components/layout-client";
 import { generateRootMetadata } from "~/lib/seo/metadata";
 import { OrganizationSchema, WebsiteSchema } from "~/lib/seo/structured-data";
+import { CONSENT_PREPAINT_SCRIPT } from "~/lib/cookie-consent";
 
+// `subsets` only picks what is preloaded; the latin-ext face is still declared
+// (unicode-range) and fetched when a page needs it (Polish). Every Icelandic
+// letter is in the latin subset, so preloading latin-ext only competed with the
+// first paint for bandwidth.
 const outfit = Outfit({
-  subsets: ["latin", "latin-ext"],
+  subsets: ["latin"],
   variable: "--font-outfit",
   display: "swap",
 });
@@ -36,8 +41,14 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang={defaultLocale} className={outfit.variable}>
+    // suppressHydrationWarning: the consent script below sets an attribute on <html> before React hydrates
+    <html
+      lang={defaultLocale}
+      className={outfit.variable}
+      suppressHydrationWarning
+    >
       <head>
+        <script dangerouslySetInnerHTML={{ __html: CONSENT_PREPAINT_SCRIPT }} />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="Leiksvæði" />
         <link rel="preconnect" href="https://api.mapbox.com" />
@@ -49,9 +60,7 @@ export default function RootLayout({
           <LayoutClient>
             <SkipToContent />
             <NavigationBar />
-            <MainContent>
-              {children}
-            </MainContent>
+            <MainContent>{children}</MainContent>
             <Footer />
           </LayoutClient>
           <FloatingFeedbackButton />

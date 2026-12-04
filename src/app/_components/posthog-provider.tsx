@@ -46,14 +46,26 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
         });
     };
 
-    if (window.requestIdleCallback) {
-      idleId = window.requestIdleCallback(initializePostHog, { timeout: 2000 });
+    // After the load event, so its bundle and the session recorder it pulls in
+    // don't compete with the page's own chunks (the map's above all)
+    const scheduleInit = () => {
+      if (window.requestIdleCallback) {
+        idleId = window.requestIdleCallback(initializePostHog, {
+          timeout: 2000,
+        });
+      } else {
+        timeoutId = setTimeout(initializePostHog, 1000);
+      }
+    };
+    if (document.readyState === "complete") {
+      scheduleInit();
     } else {
-      timeoutId = setTimeout(initializePostHog, 1000);
+      window.addEventListener("load", scheduleInit, { once: true });
     }
 
     return () => {
       cancelled = true;
+      window.removeEventListener("load", scheduleInit);
       if (idleId !== null && window.cancelIdleCallback) {
         window.cancelIdleCallback(idleId);
       }

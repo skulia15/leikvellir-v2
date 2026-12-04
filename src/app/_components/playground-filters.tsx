@@ -161,7 +161,9 @@ export default function PlaygroundFilters({
             role="group"
             aria-label={t("playground.filterGroupLabel")}
           >
-            <AnimatePresence mode="popLayout">
+            {/* initial={false}: pills present at first render are prerendered
+                visible, not at opacity 0 until hydration */}
+            <AnimatePresence mode="popLayout" initial={false}>
               {PRIMARY_FILTER_OPTIONS.map(({ key, icon: Icon, translationKey }) => {
                 const isActive = filters[key] === true;
 

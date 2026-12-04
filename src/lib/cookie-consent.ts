@@ -1,6 +1,19 @@
 export const COOKIE_CONSENT_STORAGE_KEY = "Leiksvæði-cookie-consent";
 export const CONSENT_VERSION = 1;
 export const COOKIE_CONSENT_CHANGE_EVENT = "leiksvaedi:cookie-consent-change";
+/** Set on <html> before first paint when consent is stored; hides the banner via CSS. */
+export const CONSENT_ATTRIBUTE = "data-cookie-consent";
+
+/**
+ * Inline, render-blocking script for <head>. Runs before the body paints so a
+ * visitor who already chose never sees the prerendered banner. Mirrors the
+ * version check in parseStoredConsent; the banner re-validates after hydration.
+ */
+export const CONSENT_PREPAINT_SCRIPT = `try{var d=JSON.parse(localStorage.getItem(${JSON.stringify(
+  COOKIE_CONSENT_STORAGE_KEY,
+)}));if(d&&d.version===${CONSENT_VERSION}&&d.preferences)document.documentElement.setAttribute(${JSON.stringify(
+  CONSENT_ATTRIBUTE,
+)},"")}catch(e){}`;
 
 export interface CookiePreferences {
   essential: boolean;
@@ -38,7 +51,9 @@ export function normalizeCookiePreferences(
   };
 }
 
-export function parseStoredConsent(raw: string | null): StoredConsentData | null {
+export function parseStoredConsent(
+  raw: string | null,
+): StoredConsentData | null {
   if (!raw) return null;
 
   try {
@@ -87,7 +102,9 @@ export function getStoredConsent(): StoredConsentData | null {
   if (typeof window === "undefined") return null;
 
   try {
-    return parseStoredConsent(window.localStorage.getItem(COOKIE_CONSENT_STORAGE_KEY));
+    return parseStoredConsent(
+      window.localStorage.getItem(COOKIE_CONSENT_STORAGE_KEY),
+    );
   } catch (error) {
     console.error("Error reading cookie preferences from storage:", error);
     return null;
@@ -181,7 +198,10 @@ export function subscribeToCookieConsent(
   window.addEventListener("storage", handleStorageChange);
 
   return () => {
-    window.removeEventListener(COOKIE_CONSENT_CHANGE_EVENT, handleConsentChange);
+    window.removeEventListener(
+      COOKIE_CONSENT_CHANGE_EVENT,
+      handleConsentChange,
+    );
     window.removeEventListener("storage", handleStorageChange);
   };
 }
