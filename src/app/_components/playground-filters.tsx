@@ -44,16 +44,31 @@ interface PlaygroundFiltersProps {
   onSearchFocus?: () => void;
 }
 
-type PrimaryFilterKey = "accessibleNow" | "toddlerFriendly" | "publiclyAccessible";
+type PrimaryFilterKey =
+  | "accessibleNow"
+  | "toddlerFriendly"
+  | "publiclyAccessible";
 
 const PRIMARY_FILTER_OPTIONS: {
   key: PrimaryFilterKey;
   icon: LucideIcon;
   translationKey: string;
 }[] = [
-  { key: "accessibleNow", icon: Clock, translationKey: "playground.accessibleNow" },
-  { key: "toddlerFriendly", icon: Baby, translationKey: "playground.toddlerFriendly" },
-  { key: "publiclyAccessible", icon: Users, translationKey: "playground.publiclyAccessible" },
+  {
+    key: "accessibleNow",
+    icon: Clock,
+    translationKey: "playground.accessibleNow",
+  },
+  {
+    key: "toddlerFriendly",
+    icon: Baby,
+    translationKey: "playground.toddlerFriendly",
+  },
+  {
+    key: "publiclyAccessible",
+    icon: Users,
+    translationKey: "playground.publiclyAccessible",
+  },
 ];
 
 const EQUIPMENT_CATEGORY_OPTIONS: {
@@ -72,10 +87,22 @@ const AMENITY_FILTER_OPTIONS: {
   translationKey: string;
 }[] = [
   { key: "hasFencing", icon: Fence, translationKey: "forms.hasFencing" },
-  { key: "hasBathroomNearby", icon: Bath, translationKey: "forms.hasBathroomNearby" },
-  { key: "hasPicnicTable", icon: Utensils, translationKey: "forms.hasPicnicTable" },
+  {
+    key: "hasBathroomNearby",
+    icon: Bath,
+    translationKey: "forms.hasBathroomNearby",
+  },
+  {
+    key: "hasPicnicTable",
+    icon: Utensils,
+    translationKey: "forms.hasPicnicTable",
+  },
   { key: "hasSeating", icon: Armchair, translationKey: "forms.hasSeating" },
-  { key: "hasSoftPlayArea", icon: Heart, translationKey: "forms.hasSoftPlayArea" },
+  {
+    key: "hasSoftPlayArea",
+    icon: Heart,
+    translationKey: "forms.hasSoftPlayArea",
+  },
 ];
 
 export default function PlaygroundFilters({
@@ -146,7 +173,7 @@ export default function PlaygroundFilters({
             type="button"
             onClick={() => handleSearchChange("")}
             aria-label={t("common.close")}
-            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -164,61 +191,63 @@ export default function PlaygroundFilters({
             {/* initial={false}: pills present at first render are prerendered
                 visible, not at opacity 0 until hydration */}
             <AnimatePresence mode="popLayout" initial={false}>
-              {PRIMARY_FILTER_OPTIONS.map(({ key, icon: Icon, translationKey }) => {
-                const isActive = filters[key] === true;
+              {PRIMARY_FILTER_OPTIONS.map(
+                ({ key, icon: Icon, translationKey }) => {
+                  const isActive = filters[key] === true;
 
-                return (
-                  <motion.button
-                    key={key}
-                    type="button"
-                    aria-pressed={isActive}
-                    layout
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.9 }}
-                    transition={{ duration: 0.2 }}
-                    whileTap={{ scale: 0.95 }}
-                    onClick={() => toggleBooleanFilter(key)}
-                    className={cn(
-                      // min-h-11: these sit in a draggable sheet header and are
-                      // tapped one-handed outdoors, so they need a full target.
-                      "inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-medium transition-colors",
-                      isActive
-                        ? "bg-primary text-primary-foreground shadow-sm"
-                        : "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-                    )}
-                  >
-                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                    {t(translationKey)}
-                    {key === "accessibleNow" && isSchoolHours() && (
-                      <span
-                        className={cn(
-                          "text-xs",
-                          isActive
-                            ? "text-primary-foreground/95"
-                            : "text-muted-foreground",
-                        )}
-                      >
-                        ({t("playground.excludesSchoolHours")})
-                      </span>
-                    )}
-                    {isActive && (
-                      <X className="h-3 w-3 ml-0.5" aria-hidden="true" />
-                    )}
-                  </motion.button>
-                );
-              })}
+                  return (
+                    <motion.button
+                      key={key}
+                      type="button"
+                      aria-pressed={isActive}
+                      // No `layout`: this set never changes, and layout
+                      // projection measured scroll and layout on every render
+                      initial={{ opacity: 0, scale: 0.9 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.9 }}
+                      transition={{ duration: 0.2 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={() => toggleBooleanFilter(key)}
+                      className={cn(
+                        // min-h-11: these sit in a draggable sheet header and are
+                        // tapped one-handed outdoors, so they need a full target.
+                        "inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-medium transition-colors",
+                        isActive
+                          ? "bg-primary text-primary-foreground shadow-sm"
+                          : "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+                      )}
+                    >
+                      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                      {t(translationKey)}
+                      {key === "accessibleNow" && isSchoolHours() && (
+                        <span
+                          className={cn(
+                            "text-xs",
+                            isActive
+                              ? "text-primary-foreground/95"
+                              : "text-muted-foreground",
+                          )}
+                        >
+                          ({t("playground.excludesSchoolHours")})
+                        </span>
+                      )}
+                      {isActive && (
+                        <X className="ml-0.5 h-3 w-3" aria-hidden="true" />
+                      )}
+                    </motion.button>
+                  );
+                },
+              )}
 
               {/* Equipment & Amenity filters toggle */}
               <motion.button
                 key="more-filters-toggle"
                 type="button"
-                layout
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setShowMoreFilters((prev) => !prev)}
                 aria-expanded={showMoreFilters}
                 className={cn(
-                  "inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-medium transition-colors border",
+                  "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-colors",
                   showMoreFilters || secondaryCount > 0
                     ? "border-primary/40 bg-primary/10 text-primary"
                     : "border-border bg-background text-foreground hover:bg-accent",
@@ -227,7 +256,7 @@ export default function PlaygroundFilters({
                 <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
                 {t("forms.filters")}
                 {secondaryCount > 0 && (
-                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-semibold text-primary-foreground tabular-nums">
+                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-semibold tabular-nums text-primary-foreground">
                     {secondaryCount}
                   </span>
                 )}
@@ -251,7 +280,7 @@ export default function PlaygroundFilters({
                   exit={{ opacity: 0, scale: 0.9 }}
                   transition={{ duration: 0.2 }}
                   onClick={clearFilters}
-                  className="inline-flex min-h-11 items-center gap-1 rounded-full px-4 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors border border-border hover:bg-accent"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-full border border-border px-4 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                   {t("forms.clearFilters")}
@@ -309,7 +338,8 @@ export default function PlaygroundFilters({
                       </button>
 
                       {EQUIPMENT_CATEGORY_OPTIONS.map(({ key, icon: Icon }) => {
-                        const isActive = filters.categories?.includes(key) ?? false;
+                        const isActive =
+                          filters.categories?.includes(key) ?? false;
                         return (
                           <button
                             key={key}
@@ -337,26 +367,28 @@ export default function PlaygroundFilters({
                       {t("forms.amenities")}
                     </p>
                     <div className="flex flex-wrap gap-1.5">
-                      {AMENITY_FILTER_OPTIONS.map(({ key, icon: Icon, translationKey }) => {
-                        const isActive = filters[key] === true;
-                        return (
-                          <button
-                            key={key}
-                            type="button"
-                            aria-pressed={isActive}
-                            onClick={() => toggleBooleanFilter(key)}
-                            className={cn(
-                              "inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors",
-                              isActive
-                                ? "bg-primary text-primary-foreground shadow-sm"
-                                : "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-                            )}
-                          >
-                            <Icon className="h-3 w-3" aria-hidden="true" />
-                            {t(translationKey)}
-                          </button>
-                        );
-                      })}
+                      {AMENITY_FILTER_OPTIONS.map(
+                        ({ key, icon: Icon, translationKey }) => {
+                          const isActive = filters[key] === true;
+                          return (
+                            <button
+                              key={key}
+                              type="button"
+                              aria-pressed={isActive}
+                              onClick={() => toggleBooleanFilter(key)}
+                              className={cn(
+                                "inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors",
+                                isActive
+                                  ? "bg-primary text-primary-foreground shadow-sm"
+                                  : "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+                              )}
+                            >
+                              <Icon className="h-3 w-3" aria-hidden="true" />
+                              {t(translationKey)}
+                            </button>
+                          );
+                        },
+                      )}
                     </div>
                   </div>
                 </div>

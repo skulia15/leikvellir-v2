@@ -8,6 +8,11 @@ export const MAP_STYLE_OWNER = "skulipardus";
 export const MAP_STYLE_ID = "cmkzwe4f2005s01skane25k5g";
 export const MAP_STYLE_URL = `mapbox://styles/${MAP_STYLE_OWNER}/${MAP_STYLE_ID}`;
 
+/** Overrides for the imported Mapbox Standard basemap ("basemap" import id). */
+export const MAP_BASEMAP_CONFIG = {
+  basemap: { show3dObjects: false },
+};
+
 export const DEFAULT_MAP_CENTER = {
   lng: -21.954,
   lat: 64.071, // Hafnarfjörður, Iceland

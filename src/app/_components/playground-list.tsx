@@ -26,12 +26,13 @@ const MAX_STAGGERED_ITEMS = 8;
 
 /**
  * Rows in the prerendered HTML and the hydration pass. Enough to fill a tall
- * desktop sidebar; the rest render once the browser is idle. Rendering every
- * playground up front made the home page document ~650 KB (blur placeholders,
- * icons, classes per row), which a phone has to download, parse and hydrate
- * before anything else happens.
+ * desktop sidebar; more render as the list is scrolled towards its end.
+ * Rendering every playground up front made the home page document ~650 KB,
+ * and rendering them all on idle cost a phone a ~300 ms style recalculation
+ * just before the map narrowed the list to the few in view.
  */
 const INITIAL_RENDER_COUNT = 12;
+const RENDER_STEP = 24;
 
 interface PlaygroundListProps {
   filters: PlaygroundFilters;
@@ -87,6 +88,7 @@ export default function PlaygroundList({
   );
   const [renderLimit, setRenderLimit] = useState(INITIAL_RENDER_COUNT);
   const itemRefs = useRef<Map<number, HTMLLIElement>>(new Map());
+  const moreSentinelRef = useRef<HTMLLIElement | null>(null);
   const lastScrolledSeqRef = useRef<number>(0);
 
   // O(1) membership for the render loop (was an O(N) .some() per row).
@@ -133,17 +135,23 @@ export default function PlaygroundList({
     return () => clearTimeout(timer);
   }, [filteredAndSortedPlaygrounds, currentIdSet]);
 
-  // Render the remaining rows once the page has settled
+  const hasMoreRows = displayedPlaygrounds.length > renderLimit;
+
+  // Render the next rows when the end of the list scrolls near
   useEffect(() => {
-    if (renderLimit === Infinity) return;
-    const showAll = () => startTransition(() => setRenderLimit(Infinity));
-    if (window.requestIdleCallback) {
-      const id = window.requestIdleCallback(showAll, { timeout: 3000 });
-      return () => window.cancelIdleCallback(id);
-    }
-    const id = setTimeout(showAll, 1500);
-    return () => clearTimeout(id);
-  }, [renderLimit]);
+    const sentinel = moreSentinelRef.current;
+    if (!hasMoreRows || !sentinel) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          startTransition(() => setRenderLimit((limit) => limit + RENDER_STEP));
+        }
+      },
+      { rootMargin: "800px 0px" },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMoreRows, renderLimit]);
 
   // A selection may point past the initial rows; render them all so it can be scrolled to
   useEffect(() => {
@@ -171,7 +179,7 @@ export default function PlaygroundList({
     return (
       <div className="flex h-32 items-center justify-center">
         <div className="text-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent mx-auto mb-2" />
+          <div className="mx-auto mb-2 h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
           <p className="text-sm text-muted-foreground">
             {t("playground.loadingPlaygrounds")}
           </p>
@@ -186,7 +194,7 @@ export default function PlaygroundList({
 
     return (
       <div className="flex h-32 items-center justify-center">
-        <div className="text-center space-y-2">
+        <div className="space-y-2 text-center">
           <p className="text-sm text-muted-foreground">
             {isFilteredOut
               ? t("playground.noPlaygroundsMatchingFilters")
@@ -196,7 +204,7 @@ export default function PlaygroundList({
             <button
               type="button"
               onClick={onClearFilters}
-              className="text-sm font-medium text-primary hover:text-primary/80 transition-colors"
+              className="text-sm font-medium text-primary transition-colors hover:text-primary/80"
             >
               {t("forms.clearFilters")}
             </button>
@@ -209,7 +217,7 @@ export default function PlaygroundList({
   return (
     <div className="">
       {userLocation && (
-        <div className="px-4 py-2.5 text-xs tracking-[0.08em] uppercase font-medium text-muted-foreground border-b border-border">
+        <div className="border-b border-border px-4 py-2.5 text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">
           {t("playground.sortedByDistance")}
         </div>
       )}
@@ -231,17 +239,13 @@ export default function PlaygroundList({
                 }
               }}
               data-playground-id={playground.id}
-              className={`
-                flex items-stretch transition-colors
-                ${isSelected ? "bg-accent/60 ring-1 ring-inset ring-primary/25" : "hover:bg-accent/50"}
-                ${
-                  isExiting
-                    ? "animate-out slide-out-to-left fade-out duration-300 ease-in-out pointer-events-none"
-                    : isNewItem
-                      ? "animate-in slide-in-from-right fade-in duration-400 ease-out"
-                      : "opacity-100 transform-none"
-                }
-              `}
+              className={`flex items-stretch transition-colors ${isSelected ? "bg-accent/60 ring-1 ring-inset ring-primary/25" : "hover:bg-accent/50"} ${
+                isExiting
+                  ? "pointer-events-none duration-300 ease-in-out animate-out fade-out slide-out-to-left"
+                  : isNewItem
+                    ? "duration-400 ease-out animate-in fade-in slide-in-from-right"
+                    : "transform-none opacity-100"
+              } `}
               style={{
                 // Capped stagger so long lists don't take seconds to appear
                 animationDelay:
@@ -256,7 +260,7 @@ export default function PlaygroundList({
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => !isExiting && onPlaygroundSelect(playground)}
-                className="flex-1 min-w-0 text-left cursor-pointer rounded-lg"
+                className="min-w-0 flex-1 cursor-pointer rounded-lg text-left"
               >
                 <PlaygroundCard
                   playground={playground}
@@ -281,6 +285,9 @@ export default function PlaygroundList({
             </li>
           );
         })}
+        {hasMoreRows && (
+          <li ref={moreSentinelRef} aria-hidden="true" className="h-px" />
+        )}
       </ul>
     </div>
   );

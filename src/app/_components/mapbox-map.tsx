@@ -32,6 +32,7 @@ import { type MapViewportState } from "~/lib/url-state";
 import {
   DEFAULT_MAP_CENTER as DEFAULT_CENTER,
   DEFAULT_MAP_ZOOM as DEFAULT_ZOOM,
+  MAP_BASEMAP_CONFIG,
   MAP_STYLE_URL,
 } from "~/lib/map-defaults";
 import { isAfterSchoolHours } from "~/lib/school-hours";
@@ -106,58 +107,67 @@ function UserLocationButton({
   const hasAutoRequested = useRef(false);
   const t = useT();
 
-  const getUserLocation = useCallback(() => {
-    if (!navigator.geolocation) {
-      toast.error(t("map.geolocationNotSupported"));
-      return;
-    }
+  // `isAutomatic`: the request made on page load, not by the user. That one
+  // stays quiet: it doesn't collapse the list before there is a location to
+  // show, and a refusal (or no support) isn't reported back as an error.
+  const getUserLocation = useCallback(
+    (isAutomatic = false) => {
+      if (!navigator.geolocation) {
+        if (!isAutomatic) toast.error(t("map.geolocationNotSupported"));
+        return;
+      }
 
-    setIsLoading(true);
-    if (onMinimizeDrawer) {
-      onMinimizeDrawer();
-    }
+      setIsLoading(true);
+      if (onMinimizeDrawer && !isAutomatic) {
+        onMinimizeDrawer();
+      }
 
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const location = {
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        };
-        onLocationFound(location);
-        // Read .current at call time to avoid stale closure
-        const map = mapRef.current;
-        if (map) {
-          map.flyTo({
-            center: [location.lng, location.lat],
-            zoom: 15,
-            duration: 1500,
-          });
-        }
-        setIsLoading(false);
-      },
-      (error) => {
-        console.error("Error getting user location:", error);
-        toast.error(t("map.locationAccessDenied"));
-        setIsLoading(false);
-      },
-      {
-        enableHighAccuracy: true,
-        timeout: 10000,
-        maximumAge: 60000,
-      },
-    );
-  }, [mapRef, onLocationFound, onMinimizeDrawer, t]);
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const location = {
+            lat: position.coords.latitude,
+            lng: position.coords.longitude,
+          };
+          onLocationFound(location);
+          if (onMinimizeDrawer && isAutomatic) {
+            onMinimizeDrawer();
+          }
+          // Read .current at call time to avoid stale closure
+          const map = mapRef.current;
+          if (map) {
+            map.flyTo({
+              center: [location.lng, location.lat],
+              zoom: 15,
+              duration: 1500,
+            });
+          }
+          setIsLoading(false);
+        },
+        (error) => {
+          console.error("Error getting user location:", error);
+          if (!isAutomatic) toast.error(t("map.locationAccessDenied"));
+          setIsLoading(false);
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 60000,
+        },
+      );
+    },
+    [mapRef, onLocationFound, onMinimizeDrawer, t],
+  );
 
   useEffect(() => {
     if (autoRequest && !hasAutoRequested.current) {
       hasAutoRequested.current = true;
-      getUserLocation();
+      getUserLocation(true);
     }
   }, [autoRequest, getUserLocation]);
 
   return (
     <Button
-      onClick={getUserLocation}
+      onClick={() => getUserLocation()}
       disabled={isLoading}
       className="absolute right-3 top-3 z-10 min-h-11"
     >
@@ -582,6 +592,10 @@ export function MapboxMap({
         }}
         style={{ width: "100%", height: "100%" }}
         mapStyle={MAP_STYLE_URL}
+        // The map is always top-down (no pitch or rotate), where Standard's 3D
+        // buildings, trees and their shadow passes barely show but were most
+        // of each frame's CPU on a phone.
+        config={MAP_BASEMAP_CONFIG}
         onLoad={handleLoad}
         onMoveEnd={handleMoveEnd}
         onClick={handleClearSelection}
