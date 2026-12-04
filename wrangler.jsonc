@@ -7,7 +7,15 @@
   "name": "leiksvaedi",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-11-01",
-  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // no_handle_cross_request_promise_resolution: compatibility_date 2026-11-01
+  // turns on handle_cross_request_promise_resolution, under which a promise
+  // created by one request can never settle in another. OpenNext shares such
+  // promises between requests, and pages failed with 500s.
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public",
+    "no_handle_cross_request_promise_resolution"
+  ],
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
