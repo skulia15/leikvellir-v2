@@ -149,6 +149,20 @@ export default function HomeClient() {
   // be a guess, and "0" reads as "there is nothing here".
   const [hasMapReported, setHasMapReported] = useState(false);
   const [currentSnapIndex, setCurrentSnapIndex] = useState(1); // Track snap position for conditional UI
+  // onOpenEnd is not reliable on its own: react-modal-sheet skips the open
+  // animation under prefers-reduced-motion, and a snap (pin tap, drag) during
+  // the slide-up interrupts it — either way it never fires, and the static
+  // stand-in would sit over the map for good. Any snap away from the initial
+  // one, or a short fallback, retires it too.
+  const handleSheetSnap = useCallback((snapIndex: number) => {
+    setCurrentSnapIndex(snapIndex);
+    if (snapIndex !== 1) setIsSheetOpen(true);
+  }, []);
+  useEffect(() => {
+    if (!isMobile || isSheetOpen) return;
+    const timeout = window.setTimeout(() => setIsSheetOpen(true), 1500);
+    return () => window.clearTimeout(timeout);
+  }, [isMobile, isSheetOpen]);
   const [locationPermissionGranted, setLocationPermissionGranted] =
     useState(false);
   const sheetHandleRef = useRef<MobileBottomSheetHandle | null>(null);
@@ -526,7 +540,7 @@ export default function HomeClient() {
         <MobileBottomSheet
           sheetHandleRef={sheetHandleRef}
           isOpen={true}
-          onSnap={setCurrentSnapIndex}
+          onSnap={handleSheetSnap}
           onOpenEnd={handleSheetOpenEnd}
           header={
             <>

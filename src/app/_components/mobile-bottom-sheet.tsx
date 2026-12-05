@@ -8,6 +8,10 @@ import {
 } from "react";
 import { Sheet, type SheetRef } from "react-modal-sheet";
 import { ScrollArea } from "~/components/ui/scroll-area";
+import {
+  MOBILE_SHEET_PEEK_SNAP,
+  MOBILE_SHEET_SNAP_POINTS,
+} from "~/lib/map-defaults";
 
 export interface MobileBottomSheetHandle {
   snapTo: (index: number) => void;
@@ -51,9 +55,9 @@ export default function MobileBottomSheet({
       onClose={() => {
         // Snap to minimized (15%) instead of fully closing,
         // so a fast swipe down collapses rather than hides the sheet
-        internalRef.current?.snapTo(2);
+        internalRef.current?.snapTo(MOBILE_SHEET_PEEK_SNAP);
       }}
-      snapPoints={[0.85, 0.6, 0.15]}
+      snapPoints={MOBILE_SHEET_SNAP_POINTS}
       initialSnap={1} // Start at 60% — show content immediately
       onSnap={onSnap}
       onOpenEnd={onOpenEnd}

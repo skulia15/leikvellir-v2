@@ -34,6 +34,8 @@ import {
   DEFAULT_MAP_ZOOM as DEFAULT_ZOOM,
   MAP_BASEMAP_CONFIG,
   MAP_STYLE_URL,
+  MOBILE_SHEET_PEEK_SNAP,
+  MOBILE_SHEET_SNAP_POINTS,
 } from "~/lib/map-defaults";
 import { isAfterSchoolHours } from "~/lib/school-hours";
 import { api } from "~/trpc/react";
@@ -539,11 +541,25 @@ export function MapboxMap({
         onPlaygroundSelect(playground);
       }
 
+      // On a phone the sheet collapses to its peek, so the pin and its popup
+      // get the map; a sheet left at 60% pushes the popup off the top.
+      const collapsesSheet = isMobile && Boolean(onMinimizeDrawer);
+      if (collapsesSheet) onMinimizeDrawer?.();
+
       if (!mapRef.current) return;
 
       // Shift the target up by half the occluded strip so the selected marker
-      // lands in the middle of what the user can actually see.
-      const offsetY = -occludedBottom / 2;
+      // lands in the middle of what the user can actually see. When the sheet
+      // is collapsing, that is the strip it is about to cover, not the
+      // current one (drawerHeight only updates once the sheet has settled).
+      const occluded = collapsesSheet
+        ? Math.min(
+            occludedBottom,
+            window.innerHeight *
+              (MOBILE_SHEET_SNAP_POINTS[MOBILE_SHEET_PEEK_SNAP] ?? 0),
+          )
+        : occludedBottom;
+      const offsetY = -occluded / 2;
 
       mapRef.current.flyTo({
         center: [playground.longitude, playground.latitude],
@@ -551,7 +567,14 @@ export function MapboxMap({
         duration: 400,
       });
     },
-    [onMarkerSelect, onPlaygroundSelect, cancelHoverClose, occludedBottom],
+    [
+      onMarkerSelect,
+      onPlaygroundSelect,
+      cancelHoverClose,
+      occludedBottom,
+      isMobile,
+      onMinimizeDrawer,
+    ],
   );
 
   // Handle cluster click — zoom into the cluster
