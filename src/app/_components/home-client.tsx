@@ -3,7 +3,8 @@
 import { Suspense, useState, useEffect, useCallback, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
-import { SlidersHorizontal } from "lucide-react";
+import Link from "next/link";
+import { List } from "lucide-react";
 import {
   MapErrorBoundary,
   DataErrorBoundary,
@@ -17,7 +18,7 @@ import { ScrollArea } from "~/components/ui/scroll-area";
 import { api } from "~/trpc/react";
 import PlaygroundList from "./playground-list";
 import { type MapFlyToRequest } from "./mapbox-map";
-import type { MobileBottomSheetHandle } from "./mobile-bottom-sheet";
+import { MobileMapControls } from "./mobile-map-controls";
 
 // Transparent: the static placeholder underneath already shows the map
 function MapLoadingFallback() {
@@ -69,10 +70,11 @@ const MapComponent = dynamic(
   { ssr: false, loading: MapLoadingFallback },
 );
 
-// Dynamic import for mobile bottom sheet — keeps react-modal-sheet and framer-motion out of desktop bundles
-const MobileBottomSheet = dynamic(() => import("./mobile-bottom-sheet"), {
-  ssr: false,
-});
+// Keeps react-modal-sheet out of the desktop bundle
+const MobilePlaygroundSheet = dynamic(
+  () => import("./mobile-playground-sheet"),
+  { ssr: false },
+);
 
 import PlaygroundFilters, {
   type PlaygroundFilters as PlaygroundFiltersType,
@@ -81,7 +83,6 @@ import { type Playground } from "~/types";
 import { type UserLocation } from "~/lib/geo-utils";
 import { useT } from "~/lib/i18n";
 import { MAP_PLACEHOLDERS } from "~/lib/map-defaults";
-import { hasActiveMapFilters } from "~/lib/search-utils";
 import {
   type MapViewportState,
   parseHomeMapParams,
@@ -140,32 +141,14 @@ export default function HomeClient() {
   >(undefined);
   const [totalVisibleCount, setTotalVisibleCount] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
-  // On mobile the prerendered sidebar doubles as the sheet until the real
-  // (client-only) sheet has slid up over it.
-  const [isSheetOpen, setIsSheetOpen] = useState(false);
-  const handleSheetOpenEnd = useCallback(() => setIsSheetOpen(true), []);
-  const [actualDrawerHeight, setActualDrawerHeight] = useState(0);
+  // Height of the mobile playground sheet's small state, measured once it has
+  // opened; until then a typical value, so the first pin is centred right too.
+  const [sheetPeekHeight, setSheetPeekHeight] = useState(190);
   // The map reports its viewport once it has loaded; until then a count would
   // be a guess, and "0" reads as "there is nothing here".
   const [hasMapReported, setHasMapReported] = useState(false);
-  const [currentSnapIndex, setCurrentSnapIndex] = useState(1); // Track snap position for conditional UI
-  // onOpenEnd is not reliable on its own: react-modal-sheet skips the open
-  // animation under prefers-reduced-motion, and a snap (pin tap, drag) during
-  // the slide-up interrupts it — either way it never fires, and the static
-  // stand-in would sit over the map for good. Any snap away from the initial
-  // one, or a short fallback, retires it too.
-  const handleSheetSnap = useCallback((snapIndex: number) => {
-    setCurrentSnapIndex(snapIndex);
-    if (snapIndex !== 1) setIsSheetOpen(true);
-  }, []);
-  useEffect(() => {
-    if (!isMobile || isSheetOpen) return;
-    const timeout = window.setTimeout(() => setIsSheetOpen(true), 1500);
-    return () => window.clearTimeout(timeout);
-  }, [isMobile, isSheetOpen]);
   const [locationPermissionGranted, setLocationPermissionGranted] =
     useState(false);
-  const sheetHandleRef = useRef<MobileBottomSheetHandle | null>(null);
   const flyToSeqRef = useRef(0);
   const lastWrittenQueryRef = useRef<string | null>(null);
   const isUrlAppliedRef = useRef(false);
@@ -175,82 +158,8 @@ export default function HomeClient() {
     recordInAppNavigation("/");
   }, []);
 
-  // Measure how much of the map the sheet is actually covering.
-  //
-  // react-modal-sheet keeps its container at the height of the tallest snap
-  // point and slides it with a transform, so offsetHeight is a constant — it
-  // reported ~85% of the screen at every snap, including the collapsed one.
-  // The covered strip has to be derived from the rect's top edge instead.
-  //
-  // A transform fires neither resize nor scroll events, so the sheet is
-  // followed with rAF until it stops moving and only the settled value is
-  // committed: one render per snap rather than one per animation frame.
-  // currentSnapIndex in the deps is what restarts that poll.
-  useEffect(() => {
-    if (!isMobile) {
-      setActualDrawerHeight(0);
-      return;
-    }
-
-    let frame = 0;
-    let previous = -1;
-    let stableFrames = 0;
-    let observedElement: HTMLElement | null = null;
-
-    const schedule = () => {
-      previous = -1;
-      stableFrames = 0;
-      if (!frame) frame = requestAnimationFrame(poll);
-    };
-
-    // The sheet's own height still tracks the viewport (mobile browser chrome
-    // collapsing, orientation change), and neither shows up as a snap.
-    const observer = new ResizeObserver(schedule);
-
-    const measure = () => {
-      const drawerElement = document.querySelector<HTMLElement>(
-        ".react-modal-sheet-container",
-      );
-      if (!drawerElement) return null;
-      if (drawerElement !== observedElement) {
-        if (observedElement) observer.unobserve(observedElement);
-        observer.observe(drawerElement);
-        observedElement = drawerElement;
-      }
-      const rect = drawerElement.getBoundingClientRect();
-      return Math.max(
-        0,
-        Math.min(window.innerHeight - rect.top, window.innerHeight),
-      );
-    };
-
-    const poll = () => {
-      const covered = measure();
-      const settled = covered !== null && Math.abs(covered - previous) < 1;
-      stableFrames = settled ? stableFrames + 1 : 0;
-      if (covered !== null) previous = covered;
-
-      // Three quiet frames means the snap animation is over.
-      if (covered !== null && stableFrames >= 3) {
-        frame = 0;
-        setActualDrawerHeight(covered);
-        return;
-      }
-      frame = requestAnimationFrame(poll);
-    };
-
-    schedule();
-    window.addEventListener("resize", schedule);
-
-    return () => {
-      if (frame) cancelAnimationFrame(frame);
-      observer.disconnect();
-      window.removeEventListener("resize", schedule);
-    };
-  }, [isMobile, currentSnapIndex]);
-
   // Match Tailwind's `md` breakpoint. Only drives mobile-only behaviour (the
-  // sheet, drawer offset, auto-locate); layout itself is responsive CSS, so the
+  // sheet, pin centring, auto-locate); layout itself is responsive CSS, so the
   // map never remounts when this flips after hydration.
   useEffect(() => {
     const mediaQuery = window.matchMedia("(max-width: 767px)");
@@ -380,7 +289,7 @@ export default function HomeClient() {
     setViewport(nextViewport);
   }, []);
 
-  // Handle playground selection from sidebar / drawer list -> fly map to pin
+  // Handle playground selection from the sidebar list or mobile search -> fly map to pin
   const handleListPlaygroundSelect = useCallback(
     (playground: Playground | null) => {
       setSelectedPlayground(playground);
@@ -393,14 +302,9 @@ export default function HomeClient() {
           offsetForPopup: true,
           seq: flyToSeqRef.current,
         });
-
-        // If on mobile and a playground is selected, minimize the drawer
-        if (isMobile && sheetHandleRef.current) {
-          sheetHandleRef.current.snapTo(2); // Snap to the smallest state (index 2 = 0.15)
-        }
       }
     },
-    [isMobile],
+    [],
   );
 
   // Handle map marker click -> select playground & scroll sidebar card into view
@@ -417,41 +321,7 @@ export default function HomeClient() {
     [],
   );
 
-  // Handle minimizing drawer (for mobile)
-  const handleMinimizeDrawer = useCallback(() => {
-    if (isMobile && sheetHandleRef.current) {
-      sheetHandleRef.current.snapTo(2); // Snap to the smallest state (index 2 = 0.15)
-    }
-  }, [isMobile]);
-
-  // Expand mobile drawer from peek when user focuses search or taps filter badge
-  const handleExpandDrawer = useCallback(() => {
-    if (isMobile && currentSnapIndex === 2 && sheetHandleRef.current) {
-      sheetHandleRef.current.snapTo(1);
-    }
-  }, [isMobile, currentSnapIndex]);
-
-  // Calculate drawer height based on actual DOM element instead of state
-  const getDrawerHeight = useCallback(() => {
-    if (!isMobile) return 0;
-    return actualDrawerHeight;
-  }, [isMobile, actualDrawerHeight]);
-
-  // Playground list content (without filters — filters are placed separately)
-  const playgroundListContent = (
-    <DataErrorBoundary fallback={DataErrorFallback}>
-      <PlaygroundList
-        filters={filters}
-        userLocation={userLocation}
-        selectedPlayground={selectedPlayground}
-        onPlaygroundSelect={handleListPlaygroundSelect}
-        visiblePlaygrounds={visiblePlaygrounds}
-        totalVisibleCount={totalVisibleCount}
-        onClearFilters={() => setFilters({})}
-        scrollToSelectedSeq={scrollToSelectedSeq}
-      />
-    </DataErrorBoundary>
-  );
+  const clearSelection = useCallback(() => setSelectedPlayground(null), []);
 
   // Combined content for desktop sidebar (filters + list together)
   const desktopSidebarContent = (
@@ -475,9 +345,14 @@ export default function HomeClient() {
     <h1 className="sr-only">{t("playground.seoHomeHeading")}</h1>
   );
 
-  const filtersActive = hasActiveMapFilters(filters);
-
-  const isMobilePeek = currentSnapIndex === 2;
+  // The full list, with the same filters and nearest first when we know where
+  const listParams = serializeHomeMapParams({
+    filters,
+    selectedPlaygroundId: null,
+    viewport: null,
+  });
+  if (userLocation) listParams.set("sort", "proximity");
+  const listQuery = listParams.toString();
 
   // One layout for both breakpoints. Rendering separate mobile/desktop trees
   // keyed off a post-hydration `isMobile` flip unmounted and remounted the
@@ -489,15 +364,13 @@ export default function HomeClient() {
         <HomeUrlStateSync onParams={handleUrlParams} />
       </Suspense>
 
-      {/* Desktop sidebar. Below md it is a static stand-in for the mobile
-          sheet (same 60% snap, handle, header), so the prerendered HTML has
-          real content at first paint; it goes once the sheet has opened. */}
-      {!(isMobile && isSheetOpen) && (
-        <aside className="absolute inset-x-0 bottom-0 z-20 h-[60dvh] overflow-hidden rounded-t-[20px] bg-card shadow-[0_-4px_20px_rgba(0,0,0,0.1)] md:relative md:inset-auto md:z-10 md:block md:h-auto md:w-[420px] md:flex-shrink-0 md:rounded-none md:shadow-lg">
+      {/* Desktop sidebar. Hidden by CSS below md, so the prerendered HTML has
+          the playground links at any width, then dropped on phones. */}
+      {!isMobile && (
+        <aside className="relative z-10 hidden w-[420px] flex-shrink-0 overflow-hidden bg-card shadow-lg md:block">
           <ScrollArea className="h-full">
             {/* Sidebar header with count badge */}
-            <div className="sticky top-0 z-10 border-b border-border bg-card px-4 pb-2 pt-3 md:px-5 md:py-4">
-              <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-border md:hidden" />
+            <div className="sticky top-0 z-10 border-b border-border bg-card px-5 py-4">
               {resultCountHeader}
             </div>
             <div className="px-4 pb-4">{desktopSidebarContent}</div>
@@ -526,55 +399,40 @@ export default function HomeClient() {
               onVisiblePlaygroundsChange={handleVisiblePlaygroundsChange}
               onTotalVisibleCountChange={setTotalVisibleCount}
               isMobile={isMobile}
-              drawerHeight={getDrawerHeight()}
+              sheetHeight={sheetPeekHeight}
               shouldCenterOnUserLocation={true}
               autoRequestLocation={isMobile || locationPermissionGranted}
-              onMinimizeDrawer={handleMinimizeDrawer}
             />
           )}
         </MapErrorBoundary>
+
+        <MobileMapControls
+          filters={filters}
+          onFiltersChange={setFilters}
+          visiblePlaygrounds={visiblePlaygrounds}
+          totalVisibleCount={totalVisibleCount}
+          onPlaygroundSelect={handleListPlaygroundSelect}
+        />
+
+        {!selectedPlayground && (
+          <Link
+            href={listQuery ? `/playgrounds?${listQuery}` : "/playgrounds"}
+            className="absolute bottom-8 left-1/2 z-10 inline-flex min-h-12 -translate-x-1/2 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-lg md:hidden"
+          >
+            <List className="h-4 w-4" aria-hidden="true" />
+            {t("playground.showList")}
+          </Link>
+        )}
       </div>
 
-      {/* Mobile bottom sheet over the map */}
       {isMobile && (
-        <MobileBottomSheet
-          sheetHandleRef={sheetHandleRef}
-          isOpen={true}
-          onSnap={handleSheetSnap}
-          onOpenEnd={handleSheetOpenEnd}
-          header={
-            <>
-              <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-border" />
-              <div className="flex items-center justify-between gap-2">
-                {resultCountHeader}
-                {isMobilePeek && (
-                  <button
-                    type="button"
-                    onClick={handleExpandDrawer}
-                    className={`inline-flex min-h-9 items-center gap-1 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                      filtersActive
-                        ? "bg-primary/10 text-primary"
-                        : "bg-secondary text-secondary-foreground"
-                    }`}
-                  >
-                    <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
-                    {t("forms.filters")}
-                  </button>
-                )}
-              </div>
-              <div className="mt-2">
-                <PlaygroundFilters
-                  filters={filters}
-                  onFiltersChange={setFilters}
-                  compact={isMobilePeek}
-                  onSearchFocus={handleExpandDrawer}
-                />
-              </div>
-            </>
-          }
-        >
-          {playgroundListContent}
-        </MobileBottomSheet>
+        <MobilePlaygroundSheet
+          playground={selectedPlayground}
+          userLocation={userLocation}
+          peekHeight={sheetPeekHeight}
+          onPeekHeightChange={setSheetPeekHeight}
+          onClose={clearSelection}
+        />
       )}
     </div>
   );

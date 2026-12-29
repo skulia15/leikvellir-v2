@@ -22,6 +22,7 @@ describe("playgrounds list URL state", () => {
       bouncyPillow: true,
       footballField: true,
       openNow: true,
+      attributes: ["toddlerFriendly" as const, "hasFencing" as const],
     };
 
     const serialized = serializePlaygroundsListParams(original);
@@ -48,6 +49,7 @@ describe("playgrounds list URL state", () => {
       bouncyPillow: false,
       footballField: false,
       openNow: false,
+      attributes: [],
     });
 
     expect(serialized.toString()).toBe("");
@@ -65,6 +67,34 @@ describe("playgrounds list URL state", () => {
 });
 
 describe("home map URL state", () => {
+  it("hands every map filter over to the /playgrounds list", () => {
+    const params = serializeHomeMapParams({
+      filters: {
+        search: "Hafnar",
+        accessibleNow: true,
+        toddlerFriendly: true,
+        publiclyAccessible: true,
+        bouncyPillow: true,
+        footballField: true,
+        categories: ["spinning_and_motion"],
+        hasSeating: true,
+      },
+      selectedPlaygroundId: null,
+      viewport: null,
+    });
+
+    expect(parsePlaygroundsListParams(params)).toEqual({
+      search: "Hafnar",
+      municipality: "__all__",
+      sortBy: null,
+      activeCategories: ["spinning_and_motion"],
+      bouncyPillow: true,
+      footballField: true,
+      openNow: true,
+      attributes: ["toddlerFriendly", "publiclyAccessible", "hasSeating"],
+    });
+  });
+
   it("round-trips filters, amenities, selected playground, and map viewport", () => {
     const serialized = serializeHomeMapParams({
       filters: {

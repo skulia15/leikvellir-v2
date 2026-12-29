@@ -26,9 +26,5 @@ export const MAP_PLACEHOLDERS = {
   desktop: { width: 1280, height: 1100 },
 } as const;
 
-/**
- * Snap points of the mobile list sheet over the map, as fractions of the
- * window height: expanded, initial, collapsed peek.
- */
-export const MOBILE_SHEET_SNAP_POINTS = [0.85, 0.6, 0.15];
-export const MOBILE_SHEET_PEEK_SNAP = 2;
+/** Height of the search and filter controls over the top of the mobile map. */
+export const MOBILE_MAP_CONTROLS_HEIGHT = 124;

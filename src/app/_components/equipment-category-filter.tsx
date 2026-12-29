@@ -3,6 +3,8 @@
 import {
   X,
   Mountain,
+  RotateCcw,
+  Route,
   Sparkles,
   Baby,
   Zap,
@@ -14,6 +16,11 @@ import { motion, AnimatePresence } from "motion/react";
 import { type EquipmentCategory } from "~/types";
 import { cn } from "~/lib/utils";
 import { useT } from "~/lib/i18n";
+import { type AttributeFilterKey } from "~/lib/search-utils";
+import {
+  AMENITY_FILTER_OPTIONS,
+  PRIMARY_FILTER_OPTIONS,
+} from "./playground-filters";
 
 const CATEGORY_CONFIG: { key: EquipmentCategory; icon: LucideIcon }[] = [
   { key: "toddler_friendly", icon: Baby },
@@ -22,6 +29,19 @@ const CATEGORY_CONFIG: { key: EquipmentCategory; icon: LucideIcon }[] = [
 const CATEGORY_CONFIG_END: { key: EquipmentCategory; icon: LucideIcon }[] = [
   { key: "climbing_and_movement", icon: Mountain },
   { key: "imaginative_and_themed", icon: Sparkles },
+  { key: "spinning_and_motion", icon: RotateCcw },
+  { key: "fitness_and_obstacle", icon: Route },
+];
+
+const ATTRIBUTE_CONFIG: {
+  key: AttributeFilterKey;
+  icon: LucideIcon;
+  translationKey: string;
+}[] = [
+  ...PRIMARY_FILTER_OPTIONS.flatMap(({ key, ...option }) =>
+    key === "accessibleNow" ? [] : [{ key, ...option }],
+  ),
+  ...AMENITY_FILTER_OPTIONS,
 ];
 
 interface EquipmentCategoryFilterProps {
@@ -36,6 +56,8 @@ interface EquipmentCategoryFilterProps {
   openNowActive: boolean;
   onToggleOpenNow: () => void;
   closedSchoolGroundCount: number;
+  activeAttributes: Set<AttributeFilterKey>;
+  onToggleAttribute: (key: AttributeFilterKey) => void;
   onClearAll: () => void;
   categoryCounts: Map<EquipmentCategory, number>;
 }
@@ -52,11 +74,13 @@ export default function EquipmentCategoryFilter({
   openNowActive,
   onToggleOpenNow,
   closedSchoolGroundCount,
+  activeAttributes,
+  onToggleAttribute,
   onClearAll,
   categoryCounts,
 }: EquipmentCategoryFilterProps) {
   const t = useT();
-  const hasActiveFilters = activeCategories.size > 0 || bouncyPillowActive || footballFieldActive || openNowActive;
+  const hasActiveFilters = activeCategories.size > 0 || bouncyPillowActive || footballFieldActive || openNowActive || activeAttributes.size > 0;
 
   return (
     <div className="space-y-2">
@@ -98,6 +122,8 @@ export default function EquipmentCategoryFilter({
             const isActive = activeCategories.has(key);
 
             if (count === 0) return null;
+            // The map's toddler filter, picked below under the same name
+            if (!isActive && activeAttributes.has("toddlerFriendly")) return null;
 
             return (
               <motion.button
@@ -264,6 +290,39 @@ export default function EquipmentCategoryFilter({
             </motion.button>
           )}
         </AnimatePresence>
+      </div>
+
+      <p className="pt-2 text-xs font-medium text-muted-foreground">
+        {t("forms.amenities")}
+      </p>
+      <div
+        role="group"
+        aria-label={t("forms.amenities")}
+        className="flex flex-wrap gap-2"
+      >
+        {ATTRIBUTE_CONFIG.map(({ key, icon: Icon, translationKey }) => {
+          const isActive = activeAttributes.has(key);
+          // The equipment filters above already offer one by this name; this one
+          // only shows when it came along from the map.
+          if (key === "toddlerFriendly" && !isActive) return null;
+          return (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={isActive}
+              onClick={() => onToggleAttribute(key)}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors",
+                isActive
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+              )}
+            >
+              <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+              {t(translationKey)}
+            </button>
+          );
+        })}
       </div>
     </div>
   );

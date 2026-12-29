@@ -1,6 +1,9 @@
 import { EquipmentCategorySchema, type EquipmentCategory } from "~/types";
 import {
+  AMENITY_FILTER_KEYS,
+  ATTRIBUTE_FILTER_KEYS,
   type AmenityFilterKey,
+  type AttributeFilterKey,
   type MapPlaygroundFilters,
 } from "./search-utils";
 
@@ -33,6 +36,7 @@ export interface PlaygroundsListUrlState {
   bouncyPillow: boolean;
   footballField: boolean;
   openNow: boolean;
+  attributes: AttributeFilterKey[];
 }
 
 export interface MapViewportState {
@@ -67,6 +71,30 @@ function parseCategoryList(value: string | null): EquipmentCategory[] {
   return Array.from(seen);
 }
 
+/** `toddler=1`, `public=1` and `amenities=…`, shared by both pages' URLs. */
+function parseAttributes(params: SearchParamsLike): AttributeFilterKey[] {
+  const keys: AttributeFilterKey[] = [];
+  if (parseBoolFlag(params.get("toddler"))) keys.push("toddlerFriendly");
+  if (parseBoolFlag(params.get("public"))) keys.push("publiclyAccessible");
+  for (const token of (params.get("amenities") ?? "").split(",")) {
+    const key = AMENITY_PARAM_TO_KEY[token.trim()];
+    if (key && !keys.includes(key)) keys.push(key);
+  }
+  return keys;
+}
+
+function setAttributeParams(
+  params: URLSearchParams,
+  keys: AttributeFilterKey[],
+): void {
+  if (keys.includes("toddlerFriendly")) params.set("toddler", "1");
+  if (keys.includes("publiclyAccessible")) params.set("public", "1");
+  const amenities = AMENITY_FILTER_KEYS.filter((key) => keys.includes(key)).map(
+    (key) => AMENITY_KEY_TO_PARAM[key],
+  );
+  if (amenities.length > 0) params.set("amenities", amenities.join(","));
+}
+
 function formatCoordinate(value: number, decimals: number): string {
   return Number(value.toFixed(decimals)).toString();
 }
@@ -91,6 +119,7 @@ export function parsePlaygroundsListParams(
     bouncyPillow: parseBoolFlag(params.get("bouncy")),
     footballField: parseBoolFlag(params.get("football")),
     openNow: parseBoolFlag(params.get("open")),
+    attributes: parseAttributes(params),
   };
 }
 
@@ -124,6 +153,7 @@ export function serializePlaygroundsListParams(
   if (state.openNow) {
     params.set("open", "1");
   }
+  setAttributeParams(params, state.attributes);
 
   return params;
 }
@@ -141,12 +171,6 @@ export function parseHomeMapParams(params: SearchParamsLike): HomeMapUrlState {
   if (parseBoolFlag(params.get("open"))) {
     filters.accessibleNow = true;
   }
-  if (parseBoolFlag(params.get("toddler"))) {
-    filters.toddlerFriendly = true;
-  }
-  if (parseBoolFlag(params.get("public"))) {
-    filters.publiclyAccessible = true;
-  }
   if (parseBoolFlag(params.get("bouncy"))) {
     filters.bouncyPillow = true;
   }
@@ -159,14 +183,8 @@ export function parseHomeMapParams(params: SearchParamsLike): HomeMapUrlState {
     filters.categories = categories;
   }
 
-  const rawAmenities = params.get("amenities");
-  if (rawAmenities) {
-    for (const token of rawAmenities.split(",")) {
-      const key = AMENITY_PARAM_TO_KEY[token.trim()];
-      if (key) {
-        filters[key] = true;
-      }
-    }
+  for (const key of parseAttributes(params)) {
+    filters[key] = true;
   }
 
   const rawPlaygroundId = params.get("playground");
@@ -228,12 +246,6 @@ export function serializeHomeMapParams(state: {
   if (filters.accessibleNow) {
     params.set("open", "1");
   }
-  if (filters.toddlerFriendly) {
-    params.set("toddler", "1");
-  }
-  if (filters.publiclyAccessible) {
-    params.set("public", "1");
-  }
   if (filters.bouncyPillow) {
     params.set("bouncy", "1");
   }
@@ -244,18 +256,10 @@ export function serializeHomeMapParams(state: {
     params.set("categories", filters.categories.join(","));
   }
 
-  const activeAmenities: string[] = [];
-  for (const [key, paramToken] of Object.entries(AMENITY_KEY_TO_PARAM) as [
-    AmenityFilterKey,
-    string,
-  ][]) {
-    if (filters[key]) {
-      activeAmenities.push(paramToken);
-    }
-  }
-  if (activeAmenities.length > 0) {
-    params.set("amenities", activeAmenities.join(","));
-  }
+  setAttributeParams(
+    params,
+    ATTRIBUTE_FILTER_KEYS.filter((key) => filters[key]),
+  );
 
   if (selectedPlaygroundId !== null) {
     params.set("playground", String(selectedPlaygroundId));
