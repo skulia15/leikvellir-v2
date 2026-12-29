@@ -47,6 +47,7 @@ import {
 import { Textarea } from "~/components/ui/textarea";
 
 import { useDateLocale, useTranslation } from "~/lib/i18n";
+import { formatDate } from "~/lib/i18n/format";
 import { api } from "~/trpc/react";
 import { type Playground } from "~/types";
 import { reverseGeocode } from "~/lib/geocoding";
@@ -438,7 +439,7 @@ export default function PlaygroundFormDialog({
                   <div className="flex items-center gap-2">
                     <Calendar className="h-4 w-4 text-muted-foreground" />
                     <span>
-                      {new Date(playground.createdAt).toLocaleDateString(dateLocale)}
+                      {formatDate(playground.createdAt, dateLocale)}
                     </span>
                   </div>
                 </div>

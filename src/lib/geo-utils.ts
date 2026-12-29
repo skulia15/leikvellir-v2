@@ -4,6 +4,7 @@
 
 import { type Playground } from "~/types";
 import { defaultLocale, getBcp47Locale } from "./i18n/config";
+import { formatUnit } from "./i18n/format";
 import { type Locale } from "./i18n/types";
 
 export interface UserLocation {
@@ -60,9 +61,9 @@ export function getPlaygroundDistance(
 export function formatDistance(distance: number, locale: Locale = defaultLocale): string {
     const tag = getBcp47Locale(locale);
     if (distance < 1) {
-        return new Intl.NumberFormat(tag, { style: "unit", unit: "meter", unitDisplay: "short", maximumFractionDigits: 0 }).format(Math.round(distance * 1000));
+        return formatUnit(Math.round(distance * 1000), "meter", tag);
     }
-    return new Intl.NumberFormat(tag, { style: "unit", unit: "kilometer", unitDisplay: "short", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(distance);
+    return formatUnit(distance, "kilometer", tag, 1);
 }
 
 /**

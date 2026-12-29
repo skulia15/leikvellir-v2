@@ -6,6 +6,10 @@ export default {
   content: ["./src/**/*.tsx"],
   theme: {
     extend: {
+      screens: {
+        // Phones held sideways
+        short: { raw: "(max-height: 500px)" },
+      },
       fontFamily: {
         sans: ["var(--font-outfit)", ...fontFamily.sans],
         display: ["var(--font-outfit)", ...fontFamily.sans],

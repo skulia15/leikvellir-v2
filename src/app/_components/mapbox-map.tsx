@@ -41,7 +41,7 @@ import {
   DEFAULT_MAP_ZOOM as DEFAULT_ZOOM,
   MAP_BASEMAP_CONFIG,
   MAP_STYLE_URL,
-  MOBILE_MAP_CONTROLS_HEIGHT,
+  getMobileMapControlsHeight,
 } from "~/lib/map-defaults";
 import { isAfterSchoolHours } from "~/lib/school-hours";
 import { api } from "~/trpc/react";
@@ -180,7 +180,8 @@ function UserLocationButton({
         onClick={() => getUserLocation()}
         disabled={isLoading}
         aria-label={label}
-        className="absolute right-3 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-card text-primary shadow-md ring-1 ring-border transition-[bottom,background-color] hover:bg-accent disabled:opacity-60"
+        // No room between the search field and an open sheet on a short screen
+        className={`absolute right-3 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-card text-primary shadow-md ring-1 ring-border transition-[bottom,background-color] hover:bg-accent disabled:opacity-60 ${bottomInset > 0 ? "short:hidden" : ""}`}
         style={{ bottom: bottomInset + 40 }}
       >
         <Navigation
@@ -269,7 +270,7 @@ export function MapboxMap({
   // On a phone the search controls cover the top of the map and the sheet of a
   // selected pin the bottom; this centres a pin in what is left between them.
   const pinOffsetY = isMobile
-    ? (MOBILE_MAP_CONTROLS_HEIGHT - sheetHeight) / 2
+    ? (getMobileMapControlsHeight() - sheetHeight) / 2
     : 0;
 
   const hasSearchQuery = Boolean(

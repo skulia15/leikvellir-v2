@@ -26,5 +26,10 @@ export const MAP_PLACEHOLDERS = {
   desktop: { width: 1280, height: 1100 },
 } as const;
 
-/** Height of the search and filter controls over the top of the mobile map. */
-export const MOBILE_MAP_CONTROLS_HEIGHT = 124;
+/**
+ * Height of the search and filter controls over the top of the mobile map: two
+ * rows, or one on a short screen (Tailwind's `short`, see tailwind.config.ts).
+ */
+export function getMobileMapControlsHeight(): number {
+  return window.innerHeight <= 500 ? 68 : 124;
+}

@@ -63,8 +63,10 @@ export default async function PlaygroundPage({ params }: PlaygroundPageProps) {
   }
 
   // Nearby list is its own minimal query; the detail payload embeds its own
-  // equipment, so no catalog or full getAll is needed on this page.
-  void publicApi.playground.getNearby.prefetch({
+  // equipment, so no catalog or full getAll is needed on this page. Awaited:
+  // still pending, it reaches the browser with data the cached HTML was
+  // rendered without, and hydration fails.
+  await publicApi.playground.getNearby.prefetch({
     id: playground.id,
     latitude: playground.latitude,
     longitude: playground.longitude,

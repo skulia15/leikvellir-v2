@@ -35,6 +35,8 @@ import { type Playground } from "~/types";
 
 const EXPANDED_SNAP = 0;
 const PEEK_SNAP = 1;
+/** Kept clear above the expanded sheet, in px: the 64px header and some map. */
+const EXPANDED_TOP_GAP = 120;
 
 /**
  * motion won't start a drag from a press that lands on a button or link itself,
@@ -93,7 +95,7 @@ export default function MobilePlaygroundSheet({
       isOpen={isOpen}
       onClose={onClose}
       // The 0 lets a swipe down from the small state dismiss the sheet
-      snapPoints={[0.85, peekHeight, 0]}
+      snapPoints={[-EXPANDED_TOP_GAP, peekHeight, 0]}
       initialSnap={PEEK_SNAP}
       onSnap={setSnapIndex}
       disableScrollLocking
@@ -102,6 +104,10 @@ export default function MobilePlaygroundSheet({
     >
       <Sheet.Container
         style={{
+          // A drawer the width of a tablet is mostly empty; centre it instead
+          maxWidth: "42rem",
+          marginInline: "auto",
+          right: 0,
           borderTopLeftRadius: "20px",
           borderTopRightRadius: "20px",
           boxShadow: "0 -4px 20px rgba(0, 0, 0, 0.1)",

@@ -8,6 +8,7 @@ import { Check, Loader2, MapPin } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "~/components/ui/button";
+import { cn } from "~/lib/utils";
 import { useLocale, useT } from "~/lib/i18n";
 import { api } from "~/trpc/react";
 import { formatDistance, getFreshPosition, GeoError } from "~/lib/geo-utils";
@@ -111,7 +112,7 @@ export function CheckInButton({
     return (
       <Button asChild variant={variant} size={size} className={className}>
         <Link href={`/signin?callbackUrl=/playground/${playgroundId}`}>
-          <MapPin className="mr-2 h-4 w-4" />
+          <MapPin className="mr-2 h-4 w-4 flex-shrink-0" />
           {t("checkIn.signInToCheckIn")}
         </Link>
       </Button>
@@ -152,21 +153,21 @@ export function CheckInButton({
   };
 
   return (
-    <div className={className}>
+    <div>
       <Button
         onClick={handleClick}
         disabled={isBusy || alreadyCheckedIn}
         variant={alreadyCheckedIn ? "outline" : variant}
         size={size}
         aria-busy={isBusy}
-        className="w-full"
+        className={cn("w-full", className)}
       >
         {isBusy ? (
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
         ) : alreadyCheckedIn ? (
-          <Check className="mr-2 h-4 w-4" />
+          <Check className="mr-2 h-4 w-4 flex-shrink-0" />
         ) : (
-          <MapPin className="mr-2 h-4 w-4" />
+          <MapPin className="mr-2 h-4 w-4 flex-shrink-0" />
         )}
         {isLocating
           ? t("checkIn.locating")

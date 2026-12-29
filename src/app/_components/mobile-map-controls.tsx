@@ -85,12 +85,14 @@ export function MobileMapControls({
     <div
       ref={rootRef}
       // The container spans the map's width; only its controls take touches
-      className="pointer-events-none absolute inset-x-3 top-3 z-20 space-y-2 *:pointer-events-auto md:hidden"
+      className="pointer-events-none absolute inset-x-3 top-3 z-20 mx-auto flex max-w-2xl flex-wrap gap-2 *:pointer-events-auto lg:hidden"
       onKeyDown={(event) => {
         if (event.key === "Escape") setOpenPanel(null);
       }}
     >
+      {/* On a short screen the chips move up beside the field */}
       <FilterSearchInput
+        wrapperClassName="w-full short:w-auto short:flex-1"
         value={filters.search ?? ""}
         onChange={(search) => {
           onFiltersChange({ ...filters, search });
@@ -102,7 +104,7 @@ export function MobileMapControls({
       />
 
       {areResultsOpen && (
-        <div className="max-h-[45dvh] overflow-y-auto overscroll-contain rounded-xl bg-card shadow-lg ring-1 ring-border">
+        <div className="order-last max-h-[45dvh] w-full overflow-y-auto overscroll-contain rounded-xl bg-card shadow-lg ring-1 ring-border">
           {visiblePlaygrounds.length === 0 ? (
             <p className="px-4 py-4 text-sm text-muted-foreground">
               {t("playground.noPlaygroundsMatchingFilters")}
@@ -146,7 +148,7 @@ export function MobileMapControls({
 
       <div
         className={cn(
-          "!pointer-events-none flex-wrap gap-2 *:pointer-events-auto",
+          "!pointer-events-none w-full flex-wrap items-center gap-2 short:w-auto *:pointer-events-auto",
           // The results take the chips' place; the keyboard leaves little room
           areResultsOpen ? "hidden" : "flex",
         )}
@@ -190,7 +192,7 @@ export function MobileMapControls({
       </div>
 
       {openPanel === "filters" && (
-        <div className="max-h-[60dvh] space-y-3 overflow-y-auto overscroll-contain rounded-xl bg-card p-4 shadow-lg ring-1 ring-border">
+        <div className="max-h-[60dvh] w-full space-y-3 overflow-y-auto overscroll-contain rounded-xl bg-card p-4 shadow-lg ring-1 ring-border">
           <div className="flex flex-wrap gap-1.5">
             {panelPrimaryOptions.map(({ key, icon, translationKey }) => (
               <FilterPill
@@ -222,7 +224,7 @@ export function MobileMapControls({
       {isFilteredOut && openPanel === null && (
         <div
           role="status"
-          className="rounded-xl bg-card px-4 py-2 text-sm text-foreground shadow-md ring-1 ring-border"
+          className="w-full rounded-xl bg-card px-4 py-2 text-sm text-foreground shadow-md ring-1 ring-border"
         >
           {t("playground.noPlaygroundsMatchingFilters")}{" "}
           <button
