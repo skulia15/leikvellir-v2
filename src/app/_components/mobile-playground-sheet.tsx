@@ -6,7 +6,13 @@
  * amenities. Everything comes from the `getAll` payload the map already holds,
  * so it opens without a request.
  */
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Camera, Footprints, GraduationCap, Navigation, X } from "lucide-react";
@@ -74,16 +80,29 @@ export default function MobilePlaygroundSheet({
   if (playground) lastPlaygroundRef.current = playground;
   const shown = playground ?? lastPlaygroundRef.current;
 
-  // A new pin starts small again, and the small state follows its content
-  const playgroundId = playground?.id;
-  useEffect(() => {
-    if (playgroundId !== undefined) sheetRef.current?.snapTo(PEEK_SNAP);
-  }, [playgroundId]);
+  // Asked to snap before it has been laid out, the library takes the zero
+  // height for a sheet dragged shut and closes it, which dropped the playground
+  // of a "view on map" link. Until then initialSnap decides the position.
+  const containerRef = useRef<HTMLDivElement>(null);
+  const snapToPeek = useCallback(() => {
+    const height = containerRef.current?.offsetHeight ?? 0;
+    if (height > peekHeight) sheetRef.current?.snapTo(PEEK_SNAP);
+  }, [peekHeight]);
+
+  // The small state follows its content
   const snapIndexRef = useRef(snapIndex);
   snapIndexRef.current = snapIndex;
   useEffect(() => {
-    if (snapIndexRef.current === PEEK_SNAP) sheetRef.current?.snapTo(PEEK_SNAP);
-  }, [peekHeight]);
+    if (snapIndexRef.current === PEEK_SNAP) snapToPeek();
+  }, [snapToPeek]);
+
+  // Another pin starts small again
+  const playgroundId = playground?.id;
+  const snapToPeekRef = useRef(snapToPeek);
+  snapToPeekRef.current = snapToPeek;
+  useEffect(() => {
+    if (playgroundId !== undefined) snapToPeekRef.current();
+  }, [playgroundId]);
 
   const handleKeyDown = (event: KeyboardEvent) => {
     if (event.key === "Escape") onClose();
@@ -103,6 +122,7 @@ export default function MobilePlaygroundSheet({
       onKeyDown={handleKeyDown}
     >
       <Sheet.Container
+        ref={containerRef}
         style={{
           // A drawer the width of a tablet is mostly empty; centre it instead
           maxWidth: "42rem",
@@ -248,7 +268,7 @@ function SheetSummary({
           <h2
             ref={titleRef}
             tabIndex={-1}
-            className="line-clamp-2 font-sans text-base font-semibold leading-snug text-foreground outline-none"
+            className="line-clamp-2 font-sans text-base font-semibold leading-snug text-foreground outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
           >
             {playground.title}
           </h2>
