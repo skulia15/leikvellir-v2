@@ -56,6 +56,7 @@ import { getDirectionsUrl } from "~/lib/directions";
 import { getAccessibilityStatus, formatSchoolType } from "~/lib/school-hours";
 import { PlaygroundEquipmentIcon } from "~/components/icons";
 import { getBcp47Locale, useT, useLocale } from "~/lib/i18n";
+import { formatDate } from "~/lib/i18n/format";
 import { getEquipmentDisplayName } from "~/lib/multilingual-utils";
 import { formatIcelandicLocation } from "~/lib/icelandic-declension";
 import { municipalityPath } from "~/lib/municipality-slug";
@@ -646,7 +647,7 @@ export default function PlaygroundDetail({
                     </span>
                     <span className="font-medium">
                       {playground.createdAt
-                        ? new Date(playground.createdAt).toLocaleDateString(dateLocale, { day: 'numeric', month: 'numeric', year: 'numeric' })
+                        ? formatDate(playground.createdAt, dateLocale)
                         : t('playground.unknown')}
                     </span>
                   </div>
@@ -655,7 +656,7 @@ export default function PlaygroundDetail({
                     <span className="text-muted-foreground">{t('playground.lastUpdated')}:</span>
                     <span className="font-medium">
                       {playground.updatedAt
-                        ? new Date(playground.updatedAt).toLocaleDateString(dateLocale, { day: 'numeric', month: 'numeric', year: 'numeric' })
+                        ? formatDate(playground.updatedAt, dateLocale)
                         : t('playground.unknown')}
                     </span>
                   </div>
@@ -754,9 +755,14 @@ export default function PlaygroundDetail({
           backdrop-blur supports-[backdrop-filter]:bg-card/80 px-3 py-2.5 lg:hidden"
         style={{ paddingBottom: "calc(0.625rem + env(safe-area-inset-bottom))" }}
       >
-        <div className="flex items-center gap-2">
-          <Button onClick={handleGetDirections} size="lg" className="flex-1">
-            <Navigation className="mr-2 h-4 w-4" />
+        {/* Labels wrap: side by side they are wider than a phone */}
+        <div className="grid grid-cols-2 items-start gap-2">
+          <Button
+            onClick={handleGetDirections}
+            size="lg"
+            className="h-auto min-h-11 whitespace-normal px-3 py-2 leading-tight"
+          >
+            <Navigation className="mr-2 h-4 w-4 flex-shrink-0" />
             {t('playground.getDirections')}
           </Button>
           <CheckInButton
@@ -764,7 +770,7 @@ export default function PlaygroundDetail({
             playgroundStatus={playground.status}
             size="lg"
             variant="outline"
-            className="flex-1"
+            className="h-auto min-h-11 whitespace-normal px-3 py-2 leading-tight"
           />
         </div>
       </div>

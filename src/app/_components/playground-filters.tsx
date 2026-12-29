@@ -270,15 +270,17 @@ export function FilterSearchInput({
   onChange,
   onFocus,
   className,
+  wrapperClassName,
 }: {
   value: string;
   onChange: (value: string | undefined) => void;
   onFocus?: () => void;
   className?: string;
+  wrapperClassName?: string;
 }) {
   const t = useT();
   return (
-    <div className="relative">
+    <div className={cn("relative", wrapperClassName)}>
       <Search
         className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
         aria-hidden="true"

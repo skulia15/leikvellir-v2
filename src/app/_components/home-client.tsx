@@ -158,11 +158,12 @@ export default function HomeClient() {
     recordInAppNavigation("/");
   }, []);
 
-  // Match Tailwind's `md` breakpoint. Only drives mobile-only behaviour (the
+  // Match Tailwind's `lg` breakpoint: narrower, the sidebar leaves the
+  // map less room than a popup needs. Only drives mobile-only behaviour (the
   // sheet, pin centring, auto-locate); layout itself is responsive CSS, so the
   // map never remounts when this flips after hydration.
   useEffect(() => {
-    const mediaQuery = window.matchMedia("(max-width: 767px)");
+    const mediaQuery = window.matchMedia("(max-width: 1023px)");
     const handleChange = (e: MediaQueryListEvent | MediaQueryList) => {
       setIsMobile(e.matches);
     };
@@ -364,10 +365,10 @@ export default function HomeClient() {
         <HomeUrlStateSync onParams={handleUrlParams} />
       </Suspense>
 
-      {/* Desktop sidebar. Hidden by CSS below md, so the prerendered HTML has
+      {/* Desktop sidebar. Hidden by CSS below lg, so the prerendered HTML has
           the playground links at any width, then dropped on phones. */}
       {!isMobile && (
-        <aside className="relative z-10 hidden w-[420px] flex-shrink-0 overflow-hidden bg-card shadow-lg md:block">
+        <aside className="relative z-10 hidden w-[420px] flex-shrink-0 overflow-hidden bg-card shadow-lg lg:block">
           <ScrollArea className="h-full">
             {/* Sidebar header with count badge */}
             <div className="sticky top-0 z-10 border-b border-border bg-card px-5 py-4">
@@ -417,7 +418,7 @@ export default function HomeClient() {
         {!selectedPlayground && (
           <Link
             href={listQuery ? `/playgrounds?${listQuery}` : "/playgrounds"}
-            className="absolute bottom-8 left-1/2 z-10 inline-flex min-h-12 -translate-x-1/2 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-lg md:hidden"
+            className="absolute bottom-8 left-1/2 z-10 inline-flex min-h-12 -translate-x-1/2 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-lg lg:hidden"
           >
             <List className="h-4 w-4" aria-hidden="true" />
             {t("playground.showList")}

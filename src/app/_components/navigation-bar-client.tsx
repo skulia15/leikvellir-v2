@@ -3,7 +3,7 @@
 import { Home, List, LogOut, Menu, Plus, User, Settings, ShieldCheck, Eye, ClipboardCheck, Map, Users, MessageCircle, ChevronDown, FileText, Trophy } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useRoutePath } from "~/lib/hooks/use-route-path";
 import { signOut, useSession } from "next-auth/react";
 import { Avatar, AvatarFallback, AvatarImage } from "~/components/ui/avatar";
 import { Badge } from "~/components/ui/badge";
@@ -28,7 +28,7 @@ export default function NavigationBarClient() {
     const isSessionLoading = sessionStatus === "loading";
     const { isAdminMode, toggleAdminMode, userRole, canAccessAdmin, isLoading } = useAdmin();
     const t = useT();
-    const pathname = usePathname();
+    const pathname = useRoutePath();
     const isActivePath = (href: string) =>
         href === "/"
             ? pathname === "/"
@@ -59,11 +59,11 @@ export default function NavigationBarClient() {
         >
             <div className="max-w-screen-2xl mx-auto flex h-16 items-center justify-between px-2 sm:px-6 lg:px-8">
                 {/* Left side - Logo, Admin Badge, and Navigation Links */}
-                <div className="flex items-center space-x-6">
+                <div className="flex items-center space-x-3 xl:space-x-6">
                     <div className="flex items-center space-x-2">
                         <Link
                             href="/"
-                            className="flex items-center transition-colors hover:opacity-70"
+                            className="flex flex-shrink-0 items-center transition-colors hover:opacity-70"
                         >
                             <Image
                                 src="/icon.png"
@@ -72,7 +72,7 @@ export default function NavigationBarClient() {
                                 height={62}
                                 className="mr-0.5 p-1.5"
                             />
-                            <span className="text-sm md:text-xl font-bold text-foreground xl:text-2xl">
+                            <span className="text-sm lg:text-xl font-bold text-foreground xl:text-2xl">
                                 Leiksvæði
                             </span>
                         </Link>
@@ -87,59 +87,59 @@ export default function NavigationBarClient() {
                     </div>
 
                     {/* Desktop Navigation Links */}
-                    <div className="hidden items-center space-x-1 md:flex">
+                    <div className="hidden items-center space-x-1 lg:flex">
                         <Link
                             href="/"
                             aria-current={isActivePath("/") ? "page" : undefined}
-                            className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:text-foreground hover:bg-accent ${
+                            className={`flex items-center gap-2 whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium xl:px-3 transition-colors hover:text-foreground hover:bg-accent ${
                                 isActivePath("/") ? "text-foreground bg-accent/60" : "text-muted-foreground"
                             }`}
                         >
-                            <Map className="h-4 w-4" aria-hidden="true" />
+                            <Map className="hidden h-4 w-4 xl:block" aria-hidden="true" />
                             <span>{t('navigation.map')}</span>
                         </Link>
 
                         <Link
                             href="/playgrounds"
                             aria-current={isActivePath("/playgrounds") ? "page" : undefined}
-                            className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:text-foreground hover:bg-accent ${
+                            className={`flex items-center gap-2 whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium xl:px-3 transition-colors hover:text-foreground hover:bg-accent ${
                                 isActivePath("/playgrounds") ? "text-foreground bg-accent/60" : "text-muted-foreground"
                             }`}
                         >
-                            <List className="h-4 w-4" aria-hidden="true" />
+                            <List className="hidden h-4 w-4 xl:block" aria-hidden="true" />
                             <span>{t('navigation.allPlaygrounds')}</span>
                         </Link>
 
                         <Link
                             href="/leaderboard"
                             aria-current={isActivePath("/leaderboard") ? "page" : undefined}
-                            className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:text-foreground hover:bg-accent ${
+                            className={`flex items-center gap-2 whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium xl:px-3 transition-colors hover:text-foreground hover:bg-accent ${
                                 isActivePath("/leaderboard") ? "text-foreground bg-accent/60" : "text-muted-foreground"
                             }`}
                         >
-                            <Trophy className="h-4 w-4" aria-hidden="true" />
+                            <Trophy className="hidden h-4 w-4 xl:block" aria-hidden="true" />
                             <span>{t('navigation.leaderboard')}</span>
                         </Link>
 
                         <Link
                             href="/create-playground"
                             aria-current={isActivePath("/create-playground") ? "page" : undefined}
-                            className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:text-foreground hover:bg-accent ${
+                            className={`flex items-center gap-2 whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium xl:px-3 transition-colors hover:text-foreground hover:bg-accent ${
                                 isActivePath("/create-playground") ? "text-foreground bg-accent/60" : "text-muted-foreground"
                             }`}
                         >
-                            <Plus className="h-4 w-4" aria-hidden="true" />
+                            <Plus className="hidden h-4 w-4 xl:block" aria-hidden="true" />
                             <span>{t('navigation.addPlayground')}</span>
                         </Link>
 
                         <Link
                             href="/contact"
                             aria-current={isActivePath("/contact") ? "page" : undefined}
-                            className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:text-foreground hover:bg-accent ${
+                            className={`flex items-center gap-2 whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium xl:px-3 transition-colors hover:text-foreground hover:bg-accent ${
                                 isActivePath("/contact") ? "text-foreground bg-accent/60" : "text-muted-foreground"
                             }`}
                         >
-                            <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                            <MessageCircle className="hidden h-4 w-4 xl:block" aria-hidden="true" />
                             <span>{t('navigation.contact')}</span>
                         </Link>
 
@@ -209,7 +209,7 @@ export default function NavigationBarClient() {
                             {/* Loading placeholders render the signed-out buttons invisibly so the
                                 skeleton has their exact size (no layout jump for anonymous visitors,
                                 who are the common case on statically rendered pages). */}
-                            <div className="hidden md:block" aria-hidden>
+                            <div className="hidden lg:block" aria-hidden>
                                 <Skeleton className="flex rounded-lg">
                                     <Button variant="default" size="sm" tabIndex={-1} className="invisible">
                                         <User className="mr-2 h-4 w-4" />
@@ -217,7 +217,7 @@ export default function NavigationBarClient() {
                                     </Button>
                                 </Skeleton>
                             </div>
-                            <div className="md:hidden" aria-hidden>
+                            <div className="lg:hidden" aria-hidden>
                                 <Skeleton className="flex rounded-lg">
                                     <Button variant="outline" size="sm" tabIndex={-1} className="invisible">
                                         <Menu className="h-4 w-4" />
@@ -228,7 +228,7 @@ export default function NavigationBarClient() {
                     ) : session ? (
                         <>
                             {/* Desktop User Info with Dropdown */}
-                            <div className="hidden items-center space-x-3 md:flex">
+                            <div className="hidden items-center space-x-3 lg:flex">
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
                                         <Button variant="ghost" className="flex items-center space-x-2 p-2" aria-label={t('a11y.userMenu')}>
@@ -314,7 +314,7 @@ export default function NavigationBarClient() {
                             </div>
 
                             {/* Mobile Menu for Authenticated Users */}
-                            <div className="md:hidden">
+                            <div className="lg:hidden">
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
                                         <Button variant="outline" size="sm" aria-label={t('a11y.openMenu')}>
@@ -463,7 +463,7 @@ export default function NavigationBarClient() {
                     ) : (
                         <>
                             {/* Desktop Sign In */}
-                            <div className="hidden md:block">
+                            <div className="hidden lg:block">
                                 <Button asChild variant="default" size="sm">
                                     <Link href="/signin">
                                         <User className="mr-2 h-4 w-4" aria-hidden="true" />
@@ -473,7 +473,7 @@ export default function NavigationBarClient() {
                             </div>
 
                             {/* Mobile Menu for Unauthenticated Users */}
-                            <div className="md:hidden">
+                            <div className="lg:hidden">
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
                                         <Button variant="outline" size="sm" aria-label={t('a11y.openMenu')}>

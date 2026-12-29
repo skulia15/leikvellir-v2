@@ -14,6 +14,7 @@ import {
 import { Badge } from "~/components/ui/badge";
 import { Separator } from "~/components/ui/separator";
 import { useDateLocale, useT } from "~/lib/i18n";
+import { formatDate } from "~/lib/i18n/format";
 import { playgroundImageBlurProps } from "~/lib/image-placeholder";
 import { type Playground } from "~/types";
 import { resolveEquipment, useEquipmentLookup } from "~/lib/hooks/use-equipment-lookup";
@@ -125,7 +126,7 @@ export default function ViewSubmissionDialog({
                     </div>
                     <div>
                         <p className="text-sm font-medium text-muted-foreground">{t('admin.submittedOn')}</p>
-                        <p className="text-sm">{new Date(playground.createdAt).toLocaleDateString(dateLocale)}</p>
+                        <p className="text-sm">{formatDate(playground.createdAt, dateLocale)}</p>
                     </div>
                     <div>
                         <p className="text-sm font-medium text-muted-foreground">{t('playground.coordinates')}</p>

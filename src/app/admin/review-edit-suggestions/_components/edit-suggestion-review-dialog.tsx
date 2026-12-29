@@ -35,6 +35,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 
 import { CoordinatePickerMap } from "~/app/_components/coordinate-picker-map";
 import { useDateLocale, useLocale, useTranslation } from "~/lib/i18n";
+import { formatDate } from "~/lib/i18n/format";
 import { api } from "~/trpc/react";
 import { type Playground, type Equipment } from "~/types";
 import { handleMixedNameFormat } from "~/lib/multilingual-utils";
@@ -811,7 +812,7 @@ export default function EditSuggestionReviewDialog({
               <div className="flex flex-col space-y-1">
                 <span className="text-muted-foreground">{t('admin.submittedOn')}:</span>
                 <span className="font-medium">
-                  {new Date(editSuggestion.createdAt).toLocaleDateString(dateLocale)}
+                  {formatDate(editSuggestion.createdAt, dateLocale)}
                 </span>
               </div>
               <div className="flex flex-col space-y-1">

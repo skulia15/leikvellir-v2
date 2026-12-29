@@ -22,6 +22,7 @@ import SubmissionStatusBadge from "./submission-status-badge";
 import ViewSubmissionDialog from "./view-submission-dialog";
 import ViewEditSuggestionDialog from "./view-edit-suggestion-dialog";
 import { useDateLocale, useT } from "~/lib/i18n";
+import { formatDate } from "~/lib/i18n/format";
 
 const PlaygroundFormDialog = dynamic(
     () => import("~/components/playground-form-dialog"),
@@ -249,7 +250,7 @@ export default function MySubmissionsClient({
                                                     </TableCell>
                                                     <TableCell>
                                                         <span className="text-sm">
-                                                            {new Date(playground.createdAt).toLocaleDateString(dateLocale)}
+                                                            {formatDate(playground.createdAt, dateLocale)}
                                                         </span>
                                                     </TableCell>
                                                     <TableCell>
@@ -311,7 +312,7 @@ export default function MySubmissionsClient({
                                                 )}
                                             </div>
                                             <div className="flex items-center justify-between text-xs text-muted-foreground">
-                                                <span>{new Date(playground.createdAt).toLocaleDateString(dateLocale)}</span>
+                                                <span>{formatDate(playground.createdAt, dateLocale)}</span>
                                             </div>
                                             {playground.status === "rejected" && playground.rejectionReason && (
                                                 <div className="text-sm text-red-600 bg-red-50 p-2 rounded-lg">
@@ -399,7 +400,7 @@ export default function MySubmissionsClient({
                                                     </TableCell>
                                                     <TableCell>
                                                         <span className="text-sm">
-                                                            {new Date(suggestion.createdAt).toLocaleDateString(dateLocale)}
+                                                            {formatDate(suggestion.createdAt, dateLocale)}
                                                         </span>
                                                     </TableCell>
                                                     <TableCell>
@@ -447,7 +448,7 @@ export default function MySubmissionsClient({
                                                 <SubmissionStatusBadge status={suggestion.status} />
                                             </div>
                                             <div className="flex items-center justify-between text-xs text-muted-foreground">
-                                                <span>{new Date(suggestion.createdAt).toLocaleDateString(dateLocale)}</span>
+                                                <span>{formatDate(suggestion.createdAt, dateLocale)}</span>
                                             </div>
                                             {suggestion.status === "rejected" && suggestion.rejectionReason && (
                                                 <div className="text-sm text-red-600 bg-red-50 p-2 rounded-lg">

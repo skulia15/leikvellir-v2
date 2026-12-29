@@ -17,7 +17,7 @@ export function FloatingFeedbackButton() {
   return (
     <TooltipProvider>
       <Tooltip>
-        <TooltipTrigger asChild className="hidden sm:flex">
+        <TooltipTrigger asChild className="hidden lg:flex">
           <Button
             asChild
             size="sm"

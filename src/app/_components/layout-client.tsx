@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, createContext, useContext } from "react";
-import { usePathname } from "next/navigation";
+import { useRoutePath } from "~/lib/hooks/use-route-path";
 
 interface LayoutContextType {
     shouldShowFooter: boolean;
@@ -20,15 +20,15 @@ interface LayoutClientProps {
 }
 
 export function LayoutClient({ children }: LayoutClientProps) {
-    const pathname = usePathname();
+    const pathname = useRoutePath();
     const isFrontPage = pathname === "/";
 
     // Use pure CSS responsive classes so SSR and mobile hydration match with zero CLS:
     // - Front page mobile: fixed 100dvh with overflow-hidden so iOS Safari chrome never clips
-    // - Front page desktop (md+): min-h-screen so footer is reachable below the map
+    // - Front page desktop (lg+): min-h-screen so footer is reachable below the map
     // - Other pages: normal scrollable min-h-screen layout
     const containerClasses = isFrontPage
-        ? "flex flex-col h-[100dvh] overflow-hidden md:h-auto md:min-h-screen md:overflow-visible"
+        ? "flex flex-col h-[100dvh] overflow-hidden lg:h-auto lg:min-h-screen lg:overflow-visible"
         : "flex flex-col min-h-screen";
 
     return (

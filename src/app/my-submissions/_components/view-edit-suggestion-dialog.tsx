@@ -13,6 +13,7 @@ import {
 import { Badge } from "~/components/ui/badge";
 import { Separator } from "~/components/ui/separator";
 import { useDateLocale, useT } from "~/lib/i18n";
+import { formatDate } from "~/lib/i18n/format";
 import SubmissionStatusBadge from "./submission-status-badge";
 
 interface PlaygroundEditSuggestion {
@@ -204,7 +205,7 @@ export default function ViewEditSuggestionDialog({
                     </div>
                     <div>
                         <p className="text-sm font-medium text-muted-foreground">{t('admin.submittedOn')}</p>
-                        <p className="text-sm">{new Date(suggestion.createdAt).toLocaleDateString(dateLocale)}</p>
+                        <p className="text-sm">{formatDate(suggestion.createdAt, dateLocale)}</p>
                     </div>
                 </div>
 

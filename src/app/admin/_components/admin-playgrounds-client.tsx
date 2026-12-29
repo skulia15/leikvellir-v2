@@ -30,6 +30,7 @@ import { toast } from "sonner";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useDateLocale, useT } from "~/lib/i18n";
+import { formatDate as formatLocaleDate } from "~/lib/i18n/format";
 
 const PlaygroundFormDialog = dynamic(
     () => import("~/components/playground-form-dialog"),
@@ -62,7 +63,7 @@ export default function AdminPlaygroundsClient() {
     };
 
     const formatDate = (date: Date) => {
-        return new Date(date).toLocaleDateString(dateLocale);
+        return formatLocaleDate(date, dateLocale);
     };
 
     const getStatusBadge = (status: Playground["status"]) => {

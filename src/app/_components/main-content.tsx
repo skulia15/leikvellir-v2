@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { useRoutePath } from "~/lib/hooks/use-route-path";
 import { type ReactNode } from "react";
 
 interface MainContentProps {
@@ -8,7 +8,7 @@ interface MainContentProps {
 }
 
 export function MainContent({ children }: MainContentProps) {
-    const pathname = usePathname();
+    const pathname = useRoutePath();
     const isFrontPage = pathname === "/";
 
     // The front page is map-first and manages its own height; every other route

@@ -45,10 +45,10 @@ export default async function MunicipalitiesPage() {
           <li key={m.slug}>
             <Link
               href={municipalityPath(m.name)}
-              className="flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3 shadow-sm transition-shadow hover:shadow-md"
+              className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm transition-shadow hover:shadow-md"
             >
-              <span className="font-medium">{m.name}</span>
-              <span className="text-sm text-muted-foreground">
+              <span className="min-w-0 font-medium">{m.name}</span>
+              <span className="flex-shrink-0 text-sm text-muted-foreground">
                 {m.playgroundCount} leiksvæði
               </span>
             </Link>

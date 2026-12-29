@@ -98,8 +98,8 @@ export function CookieConsentBanner() {
         className="pointer-events-none fixed bottom-0 left-0 right-0 z-50 p-4"
       >
         <Card className="pointer-events-auto mx-auto max-w-4xl border-2 shadow-lg">
-          <CardContent className="p-4 md:p-6">
-            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-4">
+          <CardContent className="p-4 lg:p-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
               <div className="flex-1">
                 <div className="mb-2 flex items-center gap-2">
                   <Cookie

@@ -40,7 +40,7 @@ export function MapLegend({ bottomInset = 0 }: { bottomInset?: number }) {
         onClick={() => setIsOpen(true)}
         aria-label={t("playground.legendTitle")}
         style={{ bottom: bottomInset + 40 }}
-        className="absolute left-3 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-card text-foreground shadow-md ring-1 ring-border transition-colors hover:bg-accent"
+        className={`absolute left-3 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-card text-foreground shadow-md ring-1 ring-border transition-colors hover:bg-accent ${bottomInset > 0 ? "short:hidden" : ""}`}
       >
         <Info className="h-5 w-5" aria-hidden="true" />
       </button>
@@ -50,7 +50,7 @@ export function MapLegend({ bottomInset = 0 }: { bottomInset?: number }) {
   return (
     <div
       style={{ bottom: bottomInset + 40 }}
-      className="absolute left-3 z-20 w-64 rounded-xl bg-card p-4 shadow-lg ring-1 ring-border"
+      className="absolute left-3 z-30 w-64 rounded-xl bg-card p-4 shadow-lg ring-1 ring-border"
     >
       <div className="mb-3 flex items-start justify-between gap-2">
         <h2 className="text-sm font-semibold text-foreground">

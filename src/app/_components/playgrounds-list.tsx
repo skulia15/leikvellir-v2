@@ -469,9 +469,9 @@ export default function PlaygroundsList({
                 size="sm"
                 onClick={requestLocation}
                 disabled={locationLoading}
-                className="flex items-center gap-2"
+                className="flex h-auto min-h-9 max-w-full items-center gap-2 whitespace-normal py-2 text-left"
               >
-                <Navigation className="h-4 w-4" aria-hidden="true" />
+                <Navigation className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
                 {locationLoading ? t('playground.finding') : t('playground.enableLocationSorting')}
               </Button>
             )}

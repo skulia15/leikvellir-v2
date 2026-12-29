@@ -5,6 +5,7 @@
 import { type Playground } from "~/types";
 import { calculateDistance, type UserLocation } from "./geo-utils";
 import { defaultLocale, getBcp47Locale } from "./i18n/config";
+import { formatUnit } from "./i18n/format";
 import { type Locale } from "./i18n/types";
 
 /** Mapbox-style bounds tuple: [west, south, east, north] (lng/lat order) */
@@ -106,7 +107,7 @@ export function estimateWalkingTime(
   const minutes = Math.ceil((distanceKm / 5) * 60);
   const tag = getBcp47Locale(locale);
   const fmt = (value: number, unit: "minute" | "hour") =>
-    new Intl.NumberFormat(tag, { style: "unit", unit, unitDisplay: "short" }).format(value);
+    formatUnit(value, unit, tag);
 
   if (minutes < 1) {
     return { minutes: 0, text: `< ${fmt(1, "minute")}` };

@@ -19,6 +19,7 @@ import { type Playground } from "~/types";
 import { toast } from "sonner";
 import dynamic from "next/dynamic";
 import { useDateLocale, useT } from "~/lib/i18n";
+import { formatDate } from "~/lib/i18n/format";
 
 const PlaygroundFormDialog = dynamic(
     () => import("~/components/playground-form-dialog"),
@@ -305,7 +306,7 @@ export default function ReviewPlaygroundsClient({
                                                     </TableCell>
                                                     <TableCell>
                                                         <span className="text-sm">
-                                                            {new Date(playground.createdAt).toLocaleDateString(dateLocale)}
+                                                            {formatDate(playground.createdAt, dateLocale)}
                                                         </span>
                                                     </TableCell>
                                                     <TableCell>
@@ -371,7 +372,7 @@ export default function ReviewPlaygroundsClient({
                                                         }
                                                     </span>
                                                 </div>
-                                                <span className="flex-shrink-0">{new Date(playground.createdAt).toLocaleDateString(dateLocale)}</span>
+                                                <span className="flex-shrink-0">{formatDate(playground.createdAt, dateLocale)}</span>
                                             </div>
                                             <div className="flex items-center gap-2 border-t pt-3">
                                                 <Button variant="outline" size="sm" onClick={() => handleReview(playground)} disabled={reviewMutation.isPending}>
@@ -455,7 +456,7 @@ export default function ReviewPlaygroundsClient({
                                                     </TableCell>
                                                     <TableCell>
                                                         <span className="text-sm">
-                                                            {new Date(suggestion.createdAt).toLocaleDateString(dateLocale)}
+                                                            {formatDate(suggestion.createdAt, dateLocale)}
                                                         </span>
                                                     </TableCell>
                                                     <TableCell>
@@ -507,7 +508,7 @@ export default function ReviewPlaygroundsClient({
                                                         }
                                                     </span>
                                                 </div>
-                                                <span className="flex-shrink-0">{new Date(suggestion.createdAt).toLocaleDateString(dateLocale)}</span>
+                                                <span className="flex-shrink-0">{formatDate(suggestion.createdAt, dateLocale)}</span>
                                             </div>
                                             <div className="flex items-center gap-2 border-t pt-3">
                                                 <Button variant="outline" size="sm" onClick={() => handleEditSuggestionReview(suggestion)}>

@@ -37,6 +37,7 @@ import { toast } from "sonner";
 import { type UserRole } from "~/types";
 import Image from "next/image";
 import { useDateLocale, useT } from "~/lib/i18n";
+import { formatDate } from "~/lib/i18n/format";
 
 // Define the user type based on the database schema
 type User = {
@@ -237,7 +238,7 @@ export default function UserManagementClient() {
                                 <TableCell>{getStatusBadge(user)}</TableCell>
                                 <TableCell>
                                     <div className="text-sm">
-                                        {user.emailVerified?.toLocaleDateString(dateLocale) ?? t('playground.unknown')}
+                                        {(user.emailVerified && formatDate(user.emailVerified, dateLocale)) || t('playground.unknown')}
                                     </div>
                                 </TableCell>
                                 <TableCell>
@@ -347,7 +348,7 @@ export default function UserManagementClient() {
                             )}
                         </div>
                         <div className="text-xs text-muted-foreground">
-                            {t('admin.joined')}: {user.emailVerified?.toLocaleDateString(dateLocale) ?? t('playground.unknown')}
+                            {t('admin.joined')}: {(user.emailVerified && formatDate(user.emailVerified, dateLocale)) || t('playground.unknown')}
                         </div>
                         {user.id !== currentUser?.id && (
                             <div className="space-y-2 border-t pt-3">
