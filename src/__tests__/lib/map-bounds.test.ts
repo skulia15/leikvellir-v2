@@ -84,51 +84,12 @@ describe("getMarkerBounds", () => {
     // dragging it into view.
     expect(isWithinBounds(playgroundAt(WIDTH / 2, HEIGHT + 100), bounds)).toBe(true);
   });
-
-  it("ignores the bottom sheet entirely", () => {
-    // Regression: the marker bounds were once derived from the unoccluded
-    // rectangle, which culled every pin below the sheet's top edge — including
-    // the ones in plain view — so dragging a pin down the screen made it vanish.
-    // Marker bounds take no occlusion argument at all now; this pins that down
-    // by checking a pin low on the canvas is present whatever the sheet does.
-    const bounds = getMarkerBounds(unproject, WIDTH, HEIGHT);
-    const lowOnScreen = playgroundAt(WIDTH / 2, HEIGHT * 0.9);
-
-    expect(isWithinBounds(lowOnScreen, bounds)).toBe(true);
-
-    // ...whereas the list, correctly, drops it once the sheet covers it.
-    const listBounds = getListBounds(unproject, WIDTH, HEIGHT, HEIGHT * 0.6);
-    expect(isWithinBounds(lowOnScreen, listBounds)).toBe(false);
-  });
 });
 
 describe("getListBounds", () => {
-  it("matches the canvas when nothing is covering it", () => {
-    const bounds = getListBounds(unproject, WIDTH, HEIGHT, 0);
-    expect(bounds).toEqual(boundsFromScreenRect(unproject, 0, 0, WIDTH, HEIGHT));
-  });
-
-  it("excludes playgrounds hidden underneath the sheet", () => {
-    const bounds = getListBounds(unproject, WIDTH, HEIGHT, HEIGHT * 0.5);
-
-    expect(isWithinBounds(playgroundAt(WIDTH / 2, HEIGHT * 0.25), bounds)).toBe(true);
-    expect(isWithinBounds(playgroundAt(WIDTH / 2, HEIGHT * 0.75), bounds)).toBe(false);
-  });
-
-  it("keeps a quarter of the map even when the sheet covers nearly all of it", () => {
-    const bounds = getListBounds(unproject, WIDTH, HEIGHT, HEIGHT);
-    const shallow = getListBounds(unproject, WIDTH, HEIGHT, HEIGHT * 0.9);
-
-    // Both clamp to the same floor, so the list never reports an empty map
-    // just because the user pulled the sheet all the way up.
-    expect(bounds).toEqual(shallow);
-    expect(isWithinBounds(playgroundAt(WIDTH / 2, HEIGHT * 0.2), bounds)).toBe(true);
-    expect(isWithinBounds(playgroundAt(WIDTH / 2, HEIGHT * 0.3), bounds)).toBe(false);
-  });
-
-  it("treats a negative occlusion as none", () => {
-    expect(getListBounds(unproject, WIDTH, HEIGHT, -50)).toEqual(
-      getListBounds(unproject, WIDTH, HEIGHT, 0),
+  it("matches the canvas", () => {
+    expect(getListBounds(unproject, WIDTH, HEIGHT)).toEqual(
+      boundsFromScreenRect(unproject, 0, 0, WIDTH, HEIGHT),
     );
   });
 });

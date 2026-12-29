@@ -36,10 +36,13 @@ export function HomeSkeleton() {
       {/* Map area */}
       <div className="relative flex-1 animate-pulse bg-muted" />
 
-      {/* Mobile bottom sheet peek */}
-      <div className="absolute inset-x-0 bottom-0 z-20 rounded-t-2xl bg-card pb-6 pt-3 shadow-lg md:hidden">
-        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-border" />
-        <PlaygroundListSkeleton count={3} />
+      {/* Mobile search and filter chips over the map */}
+      <div className="absolute inset-x-3 top-3 space-y-2 md:hidden">
+        <ShimmerBlock className="h-12 rounded-full" />
+        <div className="flex gap-2">
+          <ShimmerBlock className="h-11 w-40 rounded-full" />
+          <ShimmerBlock className="h-11 w-24 rounded-full" />
+        </div>
       </div>
     </div>
   );

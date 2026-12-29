@@ -40,8 +40,6 @@ export type PlaygroundFilters = MapPlaygroundFilters;
 interface PlaygroundFiltersProps {
   filters: PlaygroundFilters;
   onFiltersChange: (filters: PlaygroundFilters) => void;
-  compact?: boolean;
-  onSearchFocus?: () => void;
 }
 
 type PrimaryFilterKey =
@@ -49,7 +47,7 @@ type PrimaryFilterKey =
   | "toddlerFriendly"
   | "publiclyAccessible";
 
-const PRIMARY_FILTER_OPTIONS: {
+export const PRIMARY_FILTER_OPTIONS: {
   key: PrimaryFilterKey;
   icon: LucideIcon;
   translationKey: string;
@@ -81,7 +79,7 @@ const EQUIPMENT_CATEGORY_OPTIONS: {
   { key: "fitness_and_obstacle", icon: Route },
 ];
 
-const AMENITY_FILTER_OPTIONS: {
+export const AMENITY_FILTER_OPTIONS: {
   key: AmenityFilterKey;
   icon: LucideIcon;
   translationKey: string;
@@ -108,38 +106,16 @@ const AMENITY_FILTER_OPTIONS: {
 export default function PlaygroundFilters({
   filters,
   onFiltersChange,
-  compact = false,
-  onSearchFocus,
 }: PlaygroundFiltersProps) {
   const t = useT();
   const [showMoreFilters, setShowMoreFilters] = useState(false);
 
   const toggleBooleanFilter = (
-    key: PrimaryFilterKey | AmenityFilterKey | "bouncyPillow" | "footballField",
+    key: PrimaryFilterKey,
   ) => {
     onFiltersChange({
       ...filters,
       [key]: filters[key] ? undefined : true,
-    });
-  };
-
-  const toggleCategory = (category: EquipmentCategory) => {
-    const current = filters.categories ?? [];
-    const exists = current.includes(category);
-    const next = exists
-      ? current.filter((c) => c !== category)
-      : [...current, category];
-
-    onFiltersChange({
-      ...filters,
-      categories: next.length > 0 ? next : undefined,
-    });
-  };
-
-  const handleSearchChange = (value: string) => {
-    onFiltersChange({
-      ...filters,
-      search: value.length > 0 ? value : undefined,
     });
   };
 
@@ -149,40 +125,15 @@ export default function PlaygroundFilters({
 
   const hasActiveFilters = hasActiveMapFilters(filters);
   const secondaryCount = countSecondaryMapFilters(filters);
-  const searchValue = filters.search ?? "";
 
   return (
-    <div className={cn("space-y-2.5", compact ? "py-1" : "px-1 py-3")}>
-      {/* Search input */}
-      <div className="relative">
-        <Search
-          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-          aria-hidden="true"
-        />
-        <Input
-          type="search"
-          value={searchValue}
-          onChange={(e) => handleSearchChange(e.target.value)}
-          onFocus={onSearchFocus}
-          placeholder={t("playground.searchPlaceholder")}
-          aria-label={t("playground.searchPlaceholder")}
-          className="h-10 pl-9 pr-9 text-sm"
-        />
-        {searchValue.length > 0 && (
-          <button
-            type="button"
-            onClick={() => handleSearchChange("")}
-            aria-label={t("common.close")}
-            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-        )}
-      </div>
+    <div className="space-y-2.5 px-1 py-3">
+      <FilterSearchInput
+        value={filters.search ?? ""}
+        onChange={(search) => onFiltersChange({ ...filters, search })}
+        className="h-10 text-sm"
+      />
 
-      {/* Filter pills — hidden in compact mobile peek so header never overflows */}
-      {!compact && (
-        <>
           <div
             className="flex flex-wrap gap-2"
             role="group"
@@ -300,103 +251,167 @@ export default function PlaygroundFilters({
                 transition={{ duration: 0.2 }}
                 className="overflow-hidden"
               >
-                <div className="space-y-3 rounded-xl border border-border bg-muted/30 p-3">
-                  {/* Equipment filters */}
-                  <div className="space-y-1.5">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      {t("playground.filterByEquipment")}
-                    </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      <button
-                        type="button"
-                        aria-pressed={Boolean(filters.bouncyPillow)}
-                        onClick={() => toggleBooleanFilter("bouncyPillow")}
-                        className={cn(
-                          "inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors",
-                          filters.bouncyPillow
-                            ? "bg-primary text-primary-foreground shadow-sm"
-                            : "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-                        )}
-                      >
-                        <Zap className="h-3 w-3" aria-hidden="true" />
-                        {t("playground.bouncyPillow")}
-                      </button>
-
-                      <button
-                        type="button"
-                        aria-pressed={Boolean(filters.footballField)}
-                        onClick={() => toggleBooleanFilter("footballField")}
-                        className={cn(
-                          "inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors",
-                          filters.footballField
-                            ? "bg-primary text-primary-foreground shadow-sm"
-                            : "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-                        )}
-                      >
-                        <Circle className="h-3 w-3" aria-hidden="true" />
-                        {t("playground.footballField")}
-                      </button>
-
-                      {EQUIPMENT_CATEGORY_OPTIONS.map(({ key, icon: Icon }) => {
-                        const isActive =
-                          filters.categories?.includes(key) ?? false;
-                        return (
-                          <button
-                            key={key}
-                            type="button"
-                            aria-pressed={isActive}
-                            onClick={() => toggleCategory(key)}
-                            className={cn(
-                              "inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors",
-                              isActive
-                                ? "bg-primary text-primary-foreground shadow-sm"
-                                : "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-                            )}
-                          >
-                            <Icon className="h-3 w-3" aria-hidden="true" />
-                            {t(`equipment.categories.${key}`)}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Amenity filters */}
-                  <div className="space-y-1.5">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      {t("forms.amenities")}
-                    </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {AMENITY_FILTER_OPTIONS.map(
-                        ({ key, icon: Icon, translationKey }) => {
-                          const isActive = filters[key] === true;
-                          return (
-                            <button
-                              key={key}
-                              type="button"
-                              aria-pressed={isActive}
-                              onClick={() => toggleBooleanFilter(key)}
-                              className={cn(
-                                "inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors",
-                                isActive
-                                  ? "bg-primary text-primary-foreground shadow-sm"
-                                  : "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-                              )}
-                            >
-                              <Icon className="h-3 w-3" aria-hidden="true" />
-                              {t(translationKey)}
-                            </button>
-                          );
-                        },
-                      )}
-                    </div>
-                  </div>
+                <div className="rounded-xl border border-border bg-muted/30 p-3">
+                  <SecondaryFilterOptions
+                    filters={filters}
+                    onFiltersChange={onFiltersChange}
+                  />
                 </div>
               </motion.div>
             )}
           </AnimatePresence>
-        </>
+    </div>
+  );
+}
+
+/** The search field, with its icon and clear button. */
+export function FilterSearchInput({
+  value,
+  onChange,
+  onFocus,
+  className,
+}: {
+  value: string;
+  onChange: (value: string | undefined) => void;
+  onFocus?: () => void;
+  className?: string;
+}) {
+  const t = useT();
+  return (
+    <div className="relative">
+      <Search
+        className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+        aria-hidden="true"
+      />
+      <Input
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value || undefined)}
+        onFocus={onFocus}
+        placeholder={t("playground.searchPlaceholder")}
+        aria-label={t("playground.searchPlaceholder")}
+        // Hides the browser's own clear button, which would sit next to ours
+        className={cn(
+          "pl-10 pr-10 [&::-webkit-search-cancel-button]:hidden",
+          className,
+        )}
+      />
+      {value.length > 0 && (
+        <button
+          type="button"
+          onClick={() => onChange(undefined)}
+          aria-label={t("common.close")}
+          className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        >
+          <X className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
       )}
+    </div>
+  );
+}
+
+export function FilterPill({
+  icon: Icon,
+  label,
+  isActive,
+  onClick,
+}: {
+  icon: LucideIcon;
+  label: string;
+  isActive: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={isActive}
+      onClick={onClick}
+      className={cn(
+        "inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors",
+        isActive
+          ? "bg-primary text-primary-foreground shadow-sm"
+          : "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+      )}
+    >
+      <Icon className="h-3 w-3" aria-hidden="true" />
+      {label}
+    </button>
+  );
+}
+
+/** Equipment and amenity filters. */
+export function SecondaryFilterOptions({
+  filters,
+  onFiltersChange,
+}: PlaygroundFiltersProps) {
+  const t = useT();
+
+  const toggleBooleanFilter = (
+    key: AmenityFilterKey | "bouncyPillow" | "footballField",
+  ) => {
+    onFiltersChange({ ...filters, [key]: filters[key] ? undefined : true });
+  };
+
+  const toggleCategory = (category: EquipmentCategory) => {
+    const current = filters.categories ?? [];
+    const exists = current.includes(category);
+    const next = exists
+      ? current.filter((c) => c !== category)
+      : [...current, category];
+
+    onFiltersChange({
+      ...filters,
+      categories: next.length > 0 ? next : undefined,
+    });
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="space-y-1.5">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          {t("playground.filterByEquipment")}
+        </p>
+        <div className="flex flex-wrap gap-1.5">
+          <FilterPill
+            icon={Zap}
+            label={t("playground.bouncyPillow")}
+            isActive={Boolean(filters.bouncyPillow)}
+            onClick={() => toggleBooleanFilter("bouncyPillow")}
+          />
+          <FilterPill
+            icon={Circle}
+            label={t("playground.footballField")}
+            isActive={Boolean(filters.footballField)}
+            onClick={() => toggleBooleanFilter("footballField")}
+          />
+          {EQUIPMENT_CATEGORY_OPTIONS.map(({ key, icon }) => (
+            <FilterPill
+              key={key}
+              icon={icon}
+              label={t(`equipment.categories.${key}`)}
+              isActive={filters.categories?.includes(key) ?? false}
+              onClick={() => toggleCategory(key)}
+            />
+          ))}
+        </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          {t("forms.amenities")}
+        </p>
+        <div className="flex flex-wrap gap-1.5">
+          {AMENITY_FILTER_OPTIONS.map(({ key, icon, translationKey }) => (
+            <FilterPill
+              key={key}
+              icon={icon}
+              label={t(translationKey)}
+              isActive={filters[key] === true}
+              onClick={() => toggleBooleanFilter(key)}
+            />
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

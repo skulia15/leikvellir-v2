@@ -217,6 +217,8 @@
     "adminWillReviewChanges": "Stjórnandi mun fara yfir breytingarnar þínar áður en þær eru samþykktar",
     "searchPlaceholder": "Leita að leiksvæðum...",
     "loadMore": "Sýna fleiri ({{remaining}} eftir)",
+    "showList": "Listi",
+    "moreInfo": "Meira um leiksvæðið",
     "playgroundsInView": "Leiksvæði á sýnilegu svæði",
     "closedNow": "Lokað núna",
     "legendTitle": "Skýringar við kortið",

@@ -35,6 +35,18 @@ export const AMENITY_FILTER_KEYS: readonly AmenityFilterKey[] = [
   "hasSoftPlayArea",
 ] as const;
 
+/** Yes/no properties of a playground that both the map and the list filter on. */
+export type AttributeFilterKey =
+  | "toddlerFriendly"
+  | "publiclyAccessible"
+  | AmenityFilterKey;
+
+export const ATTRIBUTE_FILTER_KEYS: readonly AttributeFilterKey[] = [
+  "toddlerFriendly",
+  "publiclyAccessible",
+  ...AMENITY_FILTER_KEYS,
+];
+
 /**
  * Fold Icelandic diacritics and special letters to plain ASCII lowercase
  * for diacritic-insensitive search matching.

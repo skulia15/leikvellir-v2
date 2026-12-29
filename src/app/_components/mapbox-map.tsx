@@ -4,7 +4,14 @@
  * Main Mapbox GL map component replacing Google Maps.
  * Handles: markers, clustering, user location, info popup, bounds tracking, deep linking.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MutableRefObject,
+} from "react";
 import Map, {
   useMap,
   type MapRef,
@@ -34,8 +41,7 @@ import {
   DEFAULT_MAP_ZOOM as DEFAULT_ZOOM,
   MAP_BASEMAP_CONFIG,
   MAP_STYLE_URL,
-  MOBILE_SHEET_PEEK_SNAP,
-  MOBILE_SHEET_SNAP_POINTS,
+  MOBILE_MAP_CONTROLS_HEIGHT,
 } from "~/lib/map-defaults";
 import { isAfterSchoolHours } from "~/lib/school-hours";
 import { api } from "~/trpc/react";
@@ -71,11 +77,10 @@ interface MapboxMapProps {
     playgrounds: (Playground & { distance?: number | null })[],
   ) => void;
   isMobile?: boolean;
-  /** Height of the map the mobile sheet covers, so pins under it aren't counted as visible. */
-  drawerHeight?: number;
+  /** Height of the mobile sheet that opens over the map for a selected pin. */
+  sheetHeight?: number;
   shouldCenterOnUserLocation?: boolean;
   autoRequestLocation?: boolean;
-  onMinimizeDrawer?: () => void;
   onTotalVisibleCountChange?: (count: number) => void;
 }
 
@@ -83,7 +88,7 @@ interface MapboxMapProps {
 const HOVER_CLOSE_DELAY_MS = 150;
 
 /**
- * Bounds are recomputed on every map settle and every sheet snap, but usually
+ * Bounds are recomputed on every map settle, but usually
  * come back identical. Comparing them keeps a fresh array from re-running the
  * clusterer and re-rendering every marker for no visible change.
  */
@@ -97,12 +102,17 @@ function boundsEqual(a: MapBounds | null, b: MapBounds | null): boolean {
  */
 function UserLocationButton({
   onLocationFound,
-  onMinimizeDrawer,
   autoRequest = false,
+  hasMovedRef,
+  isMobile,
+  bottomInset,
 }: {
   onLocationFound: (location: UserLocation) => void;
-  onMinimizeDrawer?: () => void;
   autoRequest?: boolean;
+  /** True once the map has been sent somewhere, e.g. to a tapped pin. */
+  hasMovedRef: MutableRefObject<boolean>;
+  isMobile: boolean;
+  bottomInset: number;
 }) {
   const mapRef = useMap();
   const [isLoading, setIsLoading] = useState(false);
@@ -110,8 +120,8 @@ function UserLocationButton({
   const t = useT();
 
   // `isAutomatic`: the request made on page load, not by the user. That one
-  // stays quiet: it doesn't collapse the list before there is a location to
-  // show, and a refusal (or no support) isn't reported back as an error.
+  // stays quiet: it doesn't pull the map away from a pin tapped meanwhile, and
+  // a refusal (or no support) isn't reported back as an error.
   const getUserLocation = useCallback(
     (isAutomatic = false) => {
       if (!navigator.geolocation) {
@@ -120,9 +130,6 @@ function UserLocationButton({
       }
 
       setIsLoading(true);
-      if (onMinimizeDrawer && !isAutomatic) {
-        onMinimizeDrawer();
-      }
 
       navigator.geolocation.getCurrentPosition(
         (position) => {
@@ -131,12 +138,9 @@ function UserLocationButton({
             lng: position.coords.longitude,
           };
           onLocationFound(location);
-          if (onMinimizeDrawer && isAutomatic) {
-            onMinimizeDrawer();
-          }
           // Read .current at call time to avoid stale closure
           const map = mapRef.current;
-          if (map) {
+          if (map && !(isAutomatic && hasMovedRef.current)) {
             map.flyTo({
               center: [location.lng, location.lat],
               zoom: 15,
@@ -157,7 +161,7 @@ function UserLocationButton({
         },
       );
     },
-    [mapRef, onLocationFound, onMinimizeDrawer, t],
+    [mapRef, onLocationFound, hasMovedRef, t],
   );
 
   useEffect(() => {
@@ -167,6 +171,26 @@ function UserLocationButton({
     }
   }, [autoRequest, getUserLocation]);
 
+  const label = isLoading ? t("map.findingLocation") : t("map.myLocation");
+
+  if (isMobile) {
+    return (
+      <button
+        type="button"
+        onClick={() => getUserLocation()}
+        disabled={isLoading}
+        aria-label={label}
+        className="absolute right-3 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-card text-primary shadow-md ring-1 ring-border transition-[bottom,background-color] hover:bg-accent disabled:opacity-60"
+        style={{ bottom: bottomInset + 40 }}
+      >
+        <Navigation
+          className={`h-5 w-5 ${isLoading ? "animate-pulse" : ""}`}
+          aria-hidden="true"
+        />
+      </button>
+    );
+  }
+
   return (
     <Button
       onClick={() => getUserLocation()}
@@ -174,7 +198,7 @@ function UserLocationButton({
       className="absolute right-3 top-3 z-10 min-h-11"
     >
       <Navigation className="mr-1 h-4 w-4" aria-hidden="true" />
-      {isLoading ? t("map.findingLocation") : t("map.myLocation")}
+      {label}
     </Button>
   );
 }
@@ -194,8 +218,7 @@ export function MapboxMap({
   shouldCenterOnUserLocation = false,
   autoRequestLocation = false,
   isMobile = false,
-  drawerHeight = 0,
-  onMinimizeDrawer,
+  sheetHeight = 0,
   onTotalVisibleCountChange,
 }: MapboxMapProps) {
   const [playgrounds] = api.playground.getAll.useSuspenseQuery();
@@ -221,15 +244,8 @@ export function MapboxMap({
     [checkedInPlaygroundIds],
   );
 
-  // Two different rectangles, deliberately kept apart:
-  //  - markerBounds is the FULL map canvas (plus a margin). Every pin the user
-  //    can see on the map has to be rendered, including the ones behind the
-  //    sheet, because the sheet is an overlay the user can drag away.
-  //  - listBounds is only the part of the canvas the sheet is not covering.
-  //    The result list and its count read this one, so the list never offers a
-  //    playground that is hidden underneath the sheet.
-  // Feeding listBounds to the clusterer culls pins that are plainly visible on
-  // the map, so the two must never be merged back together.
+  // markerBounds is the map canvas plus a margin, so pins exist before they are
+  // dragged into view; listBounds is the canvas itself, for the list and count.
   const [markerBounds, setMarkerBounds] = useState<MapBounds | null>(null);
   const [listBounds, setListBounds] = useState<MapBounds | null>(null);
   const [zoom, setZoom] = useState(initialViewport?.zoom ?? DEFAULT_ZOOM);
@@ -250,8 +266,11 @@ export function MapboxMap({
     : (mapCenter ?? DEFAULT_CENTER);
   const initialZoom = initialViewport?.zoom ?? DEFAULT_ZOOM;
 
-  // How much of the map's bottom edge is hidden behind the mobile sheet
-  const occludedBottom = isMobile ? drawerHeight : 0;
+  // On a phone the search controls cover the top of the map and the sheet of a
+  // selected pin the bottom; this centres a pin in what is left between them.
+  const pinOffsetY = isMobile
+    ? (MOBILE_MAP_CONTROLS_HEIGHT - sheetHeight) / 2
+    : 0;
 
   const hasSearchQuery = Boolean(
     filters.search && filters.search.trim().length > 0,
@@ -410,7 +429,7 @@ export function MapboxMap({
     const container = mapRef.current.getContainer();
     const offsetY = flyToRequest.offsetForPopup
       ? isMobile
-        ? -occludedBottom / 2
+        ? pinOffsetY
         : container.clientHeight * 0.15
       : 0;
     const targetZoom =
@@ -422,27 +441,9 @@ export function MapboxMap({
       offset: [0, offsetY] as [number, number],
       duration: 600,
     });
-  }, [flyToRequest, isMapLoaded, isMobile, occludedBottom]);
+  }, [flyToRequest, isMapLoaded, isMobile, pinOffsetY]);
 
-  // Re-read the part of the map the sheet leaves visible. Only the list cares,
-  // so this does not touch markerBounds: re-running the clusterer would
-  // re-render every pin on the map for a change the map itself never saw.
-  const updateListBoundsFromMap = useCallback(
-    (map: mapboxgl.Map) => {
-      const container = map.getContainer();
-      const width = container.clientWidth;
-      const height = container.clientHeight;
-      if (width <= 0 || height <= 0) return;
-
-      const unproject = (point: [number, number]) => map.unproject(point);
-      const next = getListBounds(unproject, width, height, occludedBottom);
-      setListBounds((prev) => (boundsEqual(prev, next) ? prev : next));
-    },
-    [occludedBottom],
-  );
-
-  // Extract both rectangles from a map instance: see the comment on the state
-  // above for why the markers and the list read different ones.
+  // Extract both rectangles from a map instance (see the state above)
   const updateBoundsFromMap = useCallback(
     (map: mapboxgl.Map) => {
       const container = map.getContainer();
@@ -455,22 +456,16 @@ export function MapboxMap({
         setMarkerBounds((prev) =>
           boundsEqual(prev, nextMarkerBounds) ? prev : nextMarkerBounds,
         );
-        updateListBoundsFromMap(map);
+        const nextListBounds = getListBounds(unproject, width, height);
+        setListBounds((prev) =>
+          boundsEqual(prev, nextListBounds) ? prev : nextListBounds,
+        );
       }
 
       setZoom(map.getZoom());
     },
-    [updateListBoundsFromMap],
+    [],
   );
-
-  // Re-read the visible rectangle when the sheet is dragged: the viewport did
-  // not move, but the part of it the user can see did.
-  useEffect(() => {
-    const map = mapRef.current?.getMap();
-    if (map && isMapLoaded) {
-      updateListBoundsFromMap(map);
-    }
-  }, [isMapLoaded, updateListBoundsFromMap]);
 
   // Handle map load — capture initial bounds so markers render immediately
   const handleLoad = useCallback(
@@ -528,7 +523,7 @@ export function MapboxMap({
   const previewPlayground = selectedPlayground ?? hoveredPlayground;
   const isHoverPreview = !selectedPlayground && Boolean(hoveredPlayground);
 
-  // Handle marker click — select playground and pan map so the popup is fully visible
+  // Handle marker click — select playground and pan the map so it is in clear view
   const handleMarkerClick = useCallback(
     (playground: Playground) => {
       // The click takes over from the hover preview, which must not linger and
@@ -541,29 +536,12 @@ export function MapboxMap({
         onPlaygroundSelect(playground);
       }
 
-      // On a phone the sheet collapses to its peek, so the pin and its popup
-      // get the map; a sheet left at 60% pushes the popup off the top.
-      const collapsesSheet = isMobile && Boolean(onMinimizeDrawer);
-      if (collapsesSheet) onMinimizeDrawer?.();
-
       if (!mapRef.current) return;
-
-      // Shift the target up by half the occluded strip so the selected marker
-      // lands in the middle of what the user can actually see. When the sheet
-      // is collapsing, that is the strip it is about to cover, not the
-      // current one (drawerHeight only updates once the sheet has settled).
-      const occluded = collapsesSheet
-        ? Math.min(
-            occludedBottom,
-            window.innerHeight *
-              (MOBILE_SHEET_SNAP_POINTS[MOBILE_SHEET_PEEK_SNAP] ?? 0),
-          )
-        : occludedBottom;
-      const offsetY = -occluded / 2;
+      hasAutocentered.current = true;
 
       mapRef.current.flyTo({
         center: [playground.longitude, playground.latitude],
-        offset: [0, offsetY] as [number, number],
+        offset: [0, pinOffsetY] as [number, number],
         duration: 400,
       });
     },
@@ -571,9 +549,7 @@ export function MapboxMap({
       onMarkerSelect,
       onPlaygroundSelect,
       cancelHoverClose,
-      occludedBottom,
-      isMobile,
-      onMinimizeDrawer,
+      pinOffsetY,
     ],
   );
 
@@ -594,6 +570,9 @@ export function MapboxMap({
     [supercluster],
   );
 
+  // Lifts the corner buttons above the sheet
+  const bottomInset = isMobile && selectedPlayground ? sheetHeight : 0;
+
   const shouldAutoRequestLocation =
     autoRequestLocation && !initialViewport && !mapCenter;
 
@@ -602,8 +581,7 @@ export function MapboxMap({
   }, [onPlaygroundSelect]);
 
   return (
-    // The map always fills its container. The sheet overlays it rather than
-    // resizing it, so nothing animates layout height on every snap.
+    // The map always fills its container; the mobile sheet overlays it.
     <div className="relative h-full">
       <Map
         ref={mapRef}
@@ -674,8 +652,9 @@ export function MapboxMap({
         })}
 
         {/* Preview popup: a clicked pin wins and stays until the map is
-            clicked; otherwise the hovered pin previews and closes on leave. */}
-        {previewPlayground && (
+            clicked; otherwise the hovered pin previews and closes on leave.
+            On a phone the playground sheet shows this instead. */}
+        {!isMobile && previewPlayground && (
           <MapInfoPopup
             key={previewPlayground.id}
             playground={previewPlayground}
@@ -693,13 +672,15 @@ export function MapboxMap({
         {/* User location button — must be inside <Map> to access useMap() context */}
         <UserLocationButton
           onLocationFound={onUserLocationChange}
-          onMinimizeDrawer={onMinimizeDrawer}
           autoRequest={shouldAutoRequestLocation}
+          hasMovedRef={hasAutocentered}
+          isMobile={isMobile}
+          bottomInset={bottomInset}
         />
       </Map>
 
       {/* Key to the marker colours — outside <Map> so it never pans with it */}
-      <MapLegend />
+      <MapLegend bottomInset={bottomInset} />
     </div>
   );
 }

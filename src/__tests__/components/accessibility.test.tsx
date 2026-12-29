@@ -118,15 +118,18 @@ describe("accessible names on key controls", () => {
         openNowActive={false}
         onToggleOpenNow={vi.fn()}
         closedSchoolGroundCount={0}
+        activeAttributes={new Set()}
+        onToggleAttribute={vi.fn()}
         onClearAll={vi.fn()}
         categoryCounts={counts}
       />,
     );
 
-    const group = screen.getByRole("group");
+    const [group, ...others] = screen.getAllByRole("group");
+    for (const other of others) expect(other).toHaveAccessibleName();
     expect(group).toHaveAccessibleName();
 
-    const pressed = within(group)
+    const pressed = within(group!)
       .getAllByRole("button")
       .filter((b) => b.getAttribute("aria-pressed") === "true");
     expect(pressed).toHaveLength(1);

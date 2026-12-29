@@ -17,14 +17,6 @@ export type MapBounds = [number, number, number, number];
  */
 export const MARKER_BOUNDS_PADDING = 0.5;
 
-/**
- * The floor on the unoccluded rectangle, as a fraction of the map's height.
- * A sheet dragged to its tallest snap point leaves almost no map showing, and a
- * result list that then reports zero playgrounds reads as "there is nothing
- * here" rather than "you covered the map".
- */
-const MIN_UNOCCLUDED_FRACTION = 0.25;
-
 /** Screen-space -> lng/lat, i.e. mapbox-gl's `map.unproject`. */
 export type Unproject = (point: [number, number]) => { lng: number; lat: number };
 
@@ -58,11 +50,6 @@ export function boundsFromScreenRect(
 
 /**
  * Bounds for the markers drawn on the map: the whole canvas plus a margin.
- *
- * Deliberately ignores the bottom sheet. The sheet is an overlay the user can
- * drag away at any time, so every pin on the canvas has to exist — clustering
- * against the unoccluded rectangle instead makes pins vanish from map area the
- * user can plainly see.
  */
 export function getMarkerBounds(
   unproject: Unproject,
@@ -80,22 +67,13 @@ export function getMarkerBounds(
   );
 }
 
-/**
- * Bounds for the result list and its count: only the part of the canvas the
- * bottom sheet is not covering, so the list never offers a playground that is
- * hidden underneath the sheet.
- */
+/** Bounds for the result list and its count: exactly the canvas. */
 export function getListBounds(
   unproject: Unproject,
   width: number,
   height: number,
-  occludedBottom: number,
 ): MapBounds {
-  const visibleBottom = Math.max(
-    height * MIN_UNOCCLUDED_FRACTION,
-    height - Math.max(0, occludedBottom),
-  );
-  return boundsFromScreenRect(unproject, 0, 0, width, visibleBottom);
+  return boundsFromScreenRect(unproject, 0, 0, width, height);
 }
 
 /**

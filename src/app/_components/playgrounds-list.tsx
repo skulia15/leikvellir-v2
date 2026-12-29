@@ -28,6 +28,7 @@ import { getPlaygroundDistance, sortPlaygroundsByDistance } from "~/lib/geo-util
 import { useT } from "~/lib/i18n";
 import { isAfterSchoolHours } from "~/lib/school-hours";
 import {
+  type AttributeFilterKey,
   compareIcelandic,
   hasEquipmentByName,
   matchesPlaygroundSearch,
@@ -93,6 +94,9 @@ export default function PlaygroundsList({
   const [openNowActive, setOpenNowActive] = useState<boolean>(
     initialUrlState.openNow,
   );
+  const [activeAttributes, setActiveAttributes] = useState<Set<AttributeFilterKey>>(
+    () => new Set(initialUrlState.attributes),
+  );
   const [selectedMunicipality, setSelectedMunicipality] = useState<string>(
     initialUrlState.municipality,
   );
@@ -121,6 +125,7 @@ export default function PlaygroundsList({
       bouncyPillow: bouncyPillowActive,
       footballField: footballFieldActive,
       openNow: openNowActive,
+      attributes: Array.from(activeAttributes),
     });
     const nextQuery = params.toString();
     lastWrittenQueryRef.current = nextQuery;
@@ -134,6 +139,7 @@ export default function PlaygroundsList({
     bouncyPillowActive,
     footballFieldActive,
     openNowActive,
+    activeAttributes,
   ]);
 
   // React to external URL navigation (e.g. Back/Forward or clicking a filtered link)
@@ -149,6 +155,7 @@ export default function PlaygroundsList({
     setBouncyPillowActive(parsed.bouncyPillow);
     setFootballFieldActive(parsed.footballField);
     setOpenNowActive(parsed.openNow);
+    setActiveAttributes(new Set(parsed.attributes));
     if (parsed.sortBy) {
       setSortBy(parsed.sortBy);
       setHasExplicitSort(true);
@@ -253,6 +260,12 @@ export default function PlaygroundsList({
       result = result.filter((pg) => !pg.isSchoolGround);
     }
 
+    // Attribute filters: a playground must have every one picked
+    if (activeAttributes.size > 0) {
+      const required = Array.from(activeAttributes);
+      result = result.filter((pg) => required.every((key) => pg[key]));
+    }
+
     return result;
   }, [
     sortedPlaygrounds,
@@ -262,6 +275,7 @@ export default function PlaygroundsList({
     bouncyPillowActive,
     footballFieldActive,
     openNowActive,
+    activeAttributes,
     equipmentLookup,
     bouncyPillowIds,
     footballFieldIds,
@@ -279,6 +293,7 @@ export default function PlaygroundsList({
     bouncyPillowActive,
     footballFieldActive,
     openNowActive,
+    Array.from(activeAttributes).sort(),
   ]);
   const [pagination, setPagination] = useState({ key: paginationKey, count: PAGE_SIZE });
   const visibleCount = pagination.key === paginationKey ? pagination.count : PAGE_SIZE;
@@ -312,6 +327,14 @@ export default function PlaygroundsList({
     setFootballFieldActive((prev) => !prev);
   }, []);
 
+  const handleToggleAttribute = useCallback((key: AttributeFilterKey) => {
+    setActiveAttributes((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  }, []);
+
   const handleToggleOpenNow = useCallback(() => {
     setOpenNowActive((prev) => !prev);
   }, []);
@@ -339,6 +362,7 @@ export default function PlaygroundsList({
     setBouncyPillowActive(false);
     setFootballFieldActive(false);
     setOpenNowActive(false);
+    setActiveAttributes(new Set());
     setSelectedMunicipality("__all__");
   }, []);
 
@@ -348,7 +372,8 @@ export default function PlaygroundsList({
     activeCategories.size > 0 ||
     bouncyPillowActive ||
     footballFieldActive ||
-    openNowActive;
+    openNowActive ||
+    activeAttributes.size > 0;
 
   // Show skeleton while loading
   if (isLoading) {
@@ -474,6 +499,8 @@ export default function PlaygroundsList({
         openNowActive={openNowActive}
         onToggleOpenNow={handleToggleOpenNow}
         closedSchoolGroundCount={closedSchoolGroundCount}
+        activeAttributes={activeAttributes}
+        onToggleAttribute={handleToggleAttribute}
         onClearAll={handleClearAllCategories}
         categoryCounts={categoryCounts}
       />
