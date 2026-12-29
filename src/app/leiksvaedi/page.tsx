@@ -6,8 +6,8 @@ import { generateMetadata as generateSEOMetadata } from "~/lib/seo/metadata";
 import { BreadcrumbSchema } from "~/lib/seo/structured-data";
 import { getMunicipalities } from "~/server/queries/municipalities";
 
-// Rendered per request: the Workers build has no database, so a prerendered
-// copy would ship without any municipalities.
+// Rendered per request: prerendered while the database is unreachable, a
+// copy could ship without any municipalities.
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = generateSEOMetadata({

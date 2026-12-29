@@ -39,10 +39,8 @@ export function isPooledDatabaseUrl(databaseUrl: string): boolean {
 
 /**
  * `sslmode=require` makes postgres.js call `tls.connect` with
- * `rejectUnauthorized: false`, which Cloudflare Workers (workerd) does not
- * implement: the connection never completes and times out. Upgrade it to full
- * certificate verification instead (Neon serves publicly trusted certificates),
- * which also closes the MITM gap that `require` leaves open.
+ * `rejectUnauthorized: false`, which leaves a MITM gap. Upgrade it to full
+ * certificate verification (Neon serves publicly trusted certificates).
  */
 export function resolveSslOption(databaseUrl: string): "verify-full" | undefined {
   const match = /[?&]sslmode=([^&]+)/i.exec(databaseUrl);

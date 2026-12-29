@@ -59,7 +59,4 @@ backup_*.sql
 playwright-report/
 test-results/
 
-# cloudflare / opennext
-.open-next
-.wrangler
 .dev.vars*
