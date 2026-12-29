@@ -25,7 +25,7 @@ interface MunicipalityPageProps {
 // (mutations also purge via revalidatePath)
 export const revalidate = 300;
 
-// No pages at build time (the Workers build has no database); each slug renders on demand
+// No pages at build time; each slug renders on demand and is then cached
 export function generateStaticParams() {
   return [];
 }

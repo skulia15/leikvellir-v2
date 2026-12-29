@@ -81,7 +81,7 @@ describe("postgres.js serverless pool config", () => {
   });
 
   describe("resolveSslOption", () => {
-    it("upgrades sslmode=require to verify-full (workerd has no rejectUnauthorized)", () => {
+    it("upgrades sslmode=require to verify-full", () => {
       expect(
         resolveSslOption("postgres://u:p@ep-x-pooler.neon.tech/db?sslmode=require"),
       ).toBe("verify-full");
